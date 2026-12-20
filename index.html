@@ -4,49 +4,58 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1220">
-  <title>IDD-RD | Indodax Radar</title>
+  <title>IDD-RD V3 | Indodax Radar</title>
   <style>
-    :root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--panel2:#0e1726;--line:#26364d;--text:#e8eef7;--muted:#91a2b9;--cyan:#35c7df;--green:#2dd4a0;--yellow:#f5bd4f;--red:#f47777}
+    :root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--panel2:#0e1726;--line:#26364d;--text:#e8eef7;--muted:#91a2b9;--cyan:#35c7df;--green:#2dd4a0;--yellow:#f5bd4f;--red:#f47777;--orange:#fb923c}
     *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-    .wrap{max-width:1180px;margin:auto;padding:22px 16px 40px}.top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:18px}
+    .wrap{max-width:1360px;margin:auto;padding:22px 16px 40px}.top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:18px}
     h1{font-size:22px;line-height:1.2;margin:0;color:var(--cyan);letter-spacing:.3px}.sub{color:var(--muted);font-size:12px;margin-top:6px}
     .pills{display:flex;gap:7px;flex-wrap:wrap}.pill{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 10px;color:var(--muted);font-size:11px}
-    .pill b{color:var(--text);font-weight:650}.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px;margin:12px 0}
-    .toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:end}.field{display:flex;flex-direction:column;gap:5px;min-width:180px;flex:1}
+    .pill b{color:var(--text);font-weight:650}.pill.running{border-color:#8a6b24;color:#ffd27b}.pill.done{border-color:#1c6b58;color:#7de7c5}
+    .panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px;margin:12px 0}
+    .toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:end}.field{display:flex;flex-direction:column;gap:5px;min-width:150px;flex:1}
     label{font-size:11px;color:var(--muted)}input,select{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--text);font:inherit;min-width:0;width:100%}
     button{background:#123b4a;border:1px solid #1b6576;color:#baf5ff;padding:10px 14px;border-radius:8px;font-weight:650;cursor:pointer}
-    button.secondary{background:var(--panel2);border-color:var(--line);color:var(--text)}button:disabled{opacity:.55;cursor:wait}
+    button.secondary{background:var(--panel2);border-color:var(--line);color:var(--text)}button.danger{background:#3a1f24;border-color:#68333b;color:#ffaaaa}button:disabled{opacity:.55;cursor:wait}
     .status{font-size:12px;color:var(--muted);margin-top:10px;min-height:18px}.status.error{color:var(--red)}.status.ok{color:var(--green)}
-    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+    .stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:12px 0}
     .stat{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:13px}.stat .k{font-size:11px;color:var(--muted)}.stat .v{font-size:20px;font-weight:750;margin-top:4px}
     .sectionhead{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.sectionhead h2{font-size:15px;margin:0}
-    .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px}table{width:100%;border-collapse:collapse;min-width:760px;background:var(--panel2)}
-    th,td{text-align:left;padding:10px 11px;border-bottom:1px solid #1d2b3e;font-size:12px;white-space:nowrap}th{color:var(--muted);font-weight:650;background:#111c2c;position:sticky;top:0}
-    tbody tr:hover{background:#142238}.coin{font-weight:750;color:var(--text)}.muted{color:var(--muted)}.score{font-weight:800}
-    .tag{display:inline-block;border-radius:999px;padding:4px 7px;font-size:10px;font-weight:750;background:#233247;color:#c7d3e3}
-    .tag.good{background:#123a32;color:#7de7c5}.tag.warn{background:#493a1d;color:#ffd27b}.tag.bad{background:#48272b;color:#ffaaaa}
+    .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px}table{width:100%;border-collapse:collapse;min-width:1120px;background:var(--panel2)}
+    th,td{text-align:left;padding:10px 10px;border-bottom:1px solid #1d2b3e;font-size:12px;white-space:nowrap}
+    th{color:var(--muted);font-weight:650;background:#111c2c;position:sticky;top:0;user-select:none}
+    th.sortable{cursor:pointer}th.sortable:hover{color:var(--text)}
+    tbody tr.main-row{cursor:pointer}tbody tr.main-row:hover{background:#142238}
+    tr.detail-row td{background:#0b1320;color:var(--muted);white-space:normal;padding:12px 14px;font-size:12px}
+    .breakdown{display:flex;gap:14px;flex-wrap:wrap}.bd-item b{color:var(--text)}
+    .coin{font-weight:750;color:var(--text)}.muted{color:var(--muted)}.score-acc{font-weight:800;color:var(--cyan)}.score-risk{font-weight:700;color:var(--orange)}.score-dist{font-weight:700;color:var(--red)}
+    .pos{color:var(--green)}.neg{color:var(--red)}
+    .tag{display:inline-block;border-radius:999px;padding:4px 8px;font-size:10px;font-weight:750;background:#233247;color:#c7d3e3}
+    .tag.good{background:#123a32;color:#7de7c5}.tag.warn{background:#493a1d;color:#ffd27b}.tag.bad{background:#48272b;color:#ffaaaa}.tag.orange{background:#4a2b14;color:#fdba74}
+    .ob-valid{color:var(--green);font-weight:600}.ob-thin{color:var(--yellow);font-weight:600}.ob-none{color:var(--red);font-weight:600}
     .empty{text-align:center;color:var(--muted);padding:28px 12px}.foot{font-size:11px;color:var(--muted);line-height:1.6;margin-top:16px}
     details summary{cursor:pointer;color:var(--cyan);font-size:12px}details .toolbar{margin-top:12px}
-    @media(max-width:700px){.wrap{padding:16px 10px 28px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat .v{font-size:18px}.panel{padding:12px}}
+    @media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:700px){.wrap{padding:16px 10px 28px}.stat .v{font-size:18px}.panel{padding:12px}}
   </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <div>
-      <h1>INDODAX RADAR <span style="color:#e8eef7">| IDD-RD</span></h1>
-      <div class="sub">Cloud All Coin · Deteksi aktivitas & potensi akumulasi senyap · Data Indodax IDR</div>
+      <h1>INDODAX RADAR <span style="color:#e8eef7">| IDD-RD V3</span></h1>
+      <div class="sub">Data Integrity · Trade-Only Vol 1H · Persistence · Separated Risk Scoring</div>
     </div>
     <div class="pills">
-      <span class="pill"><b>ALL COIN</b></span>
-      <span class="pill">Scan cloud tiap <b>4 jam</b></span>
+      <span class="pill" id="scanStatusPill">Scan: <b>—</b></span>
+      <span class="pill">Interval <b id="intervalPill">1 jam</b></span>
       <span class="pill">Baseline <b>07.00 WIB</b></span>
     </div>
   </header>
 
   <section class="panel">
     <div class="toolbar">
-      <div class="field" style="flex:2;min-width:240px">
+      <div class="field" style="flex:2;min-width:200px">
         <label for="search">Cari koin</label>
         <input id="search" type="search" placeholder="Contoh: btc, pepe, shib">
       </div>
@@ -54,10 +63,20 @@
         <label for="filter">Filter sinyal</label>
         <select id="filter">
           <option value="all">Semua hasil</option>
-          <option value="candidate">Quiet accumulation</option>
-          <option value="moving">Buy pressure / mulai bergerak</option>
-          <option value="abnormal">Aktivitas abnormal</option>
-          <option value="insufficient">Data tidak cukup</option>
+          <option value="ACCUMULATION">Quiet accumulation</option>
+          <option value="MOVING">Buy pressure / mulai bergerak</option>
+          <option value="PUMP_RISK">Risiko pump tinggi</option>
+          <option value="DISTRIBUTION">Distribusi / tekanan jual</option>
+          <option value="INSUFFICIENT">Data tidak lengkap</option>
+        </select>
+      </div>
+      <div class="field" style="max-width:155px">
+        <label for="autoRefresh">Auto-refresh</label>
+        <select id="autoRefresh">
+          <option value="0">Mati</option>
+          <option value="300000">Tiap 5 menit</option>
+          <option value="900000">Tiap 15 menit</option>
+          <option value="1800000">Tiap 30 menit</option>
         </select>
       </div>
       <button id="refreshBtn" type="button">Muat ulang</button>
@@ -70,39 +89,48 @@
           <label for="endpoint">URL Web App Google Apps Script (/exec)</label>
           <input id="endpoint" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
         </div>
-        <button id="saveBtn" type="button" class="secondary">Simpan URL di perangkat ini</button>
+        <button id="saveBtn" type="button" class="secondary">Simpan URL</button>
+        <button id="clearBtn" type="button" class="danger">Hapus URL</button>
       </div>
-      <div class="foot">URL disimpan hanya di browser/perangkat ini, bukan di repository GitHub. Jangan menaruh token atau kredensial rahasia di file publik. Endpoint dashboard akan menggunakan parameter <code>?action=dashboard</code>.</div>
+      <div class="foot">URL disimpan hanya di browser ini. Dashboard hanya membaca snapshot resmi sheet <code>Latest</code> (bukan <code>Staging</code>).</div>
     </details>
   </section>
 
   <section class="stats">
-    <div class="stat"><div class="k">Koin terpantau</div><div class="v" id="totalCoins">—</div></div>
+    <div class="stat"><div class="k">Total koin resmi</div><div class="v" id="totalCoins">—</div></div>
     <div class="stat"><div class="k">Quiet accumulation</div><div class="v" id="candidateCount">—</div></div>
     <div class="stat"><div class="k">Mulai bergerak</div><div class="v" id="movingCount">—</div></div>
-    <div class="stat"><div class="k">Data tidak cukup</div><div class="v" id="insufficientCount">—</div></div>
+    <div class="stat"><div class="k">Risiko pump / Distribusi</div><div class="v" id="riskCount">—</div></div>
+    <div class="stat"><div class="k">Data tidak lengkap</div><div class="v" id="insufficientCount">—</div></div>
   </section>
 
   <section class="panel">
     <div class="sectionhead">
-      <h2>Hasil Radar</h2>
+      <h2>Hasil Radar Resmi <span class="muted" id="rowCount" style="font-weight:400;font-size:12px"></span></h2>
       <span class="muted" id="updatedAt">Update terakhir: —</span>
     </div>
     <div class="tablewrap">
       <table>
         <thead><tr>
-          <th>Koin</th><th>Harga IDR</th><th>Perubahan 24j</th><th>Volume IDR</th><th>Buy %</th><th>Bid / Ask</th><th>Skor</th><th>Status Radar</th>
+          <th class="sortable" data-key="pair">Koin</th>
+          <th class="sortable" data-key="price">Harga IDR</th>
+          <th class="sortable" data-key="change1h">Δ 1J</th>
+          <th class="sortable" data-key="change24h">Δ 24J</th>
+          <th class="sortable" data-key="vol1h">Vol Trade 1J</th>
+          <th class="sortable" data-key="buyPct">Buy % 1J</th>
+          <th class="sortable" data-key="bidAskRatio">Bid/Ask</th>
+          <th>Status OB</th>
+          <th class="sortable" data-key="persistenceCount">Persist</th>
+          <th class="sortable" data-key="accScore">Acc Skor ▼</th>
+          <th class="sortable" data-key="pumpRiskScore">Pump Risk</th>
+          <th class="sortable" data-key="distScore">Dist Risk</th>
+          <th>Status Radar</th>
         </tr></thead>
-        <tbody id="rows"><tr><td colspan="8" class="empty">Belum ada data cloud.</td></tr></tbody>
+        <tbody id="rows"><tr><td colspan="13" class="empty">Belum ada data cloud.</td></tr></tbody>
       </table>
     </div>
-    <div class="foot">Radar bukan jaminan harga akan naik. Sinyal hanya indikator pemantauan; data yang cakupannya tidak memadai harus ditandai <b>DATA TIDAK CUKUP</b>, bukan dipaksakan menjadi sinyal.</div>
+    <div class="foot">Klik baris koin untuk melihat <b>rincian komponen skor</b> (Buy Pressure, Volume Anomaly, Order Book, Persistence, Pump Risk, dan Distribusi).</div>
   </section>
-
-  <div class="foot">
-    <b>IDD-RD · Radar-only</b><br>
-    Dashboard ini hanya membaca hasil scan cloud. Pemindaian, penyimpanan baseline harian, dan riwayat harus dijalankan oleh Google Apps Script terjadwal, bukan bergantung pada browser yang sedang terbuka.
-  </div>
 </div>
 <script>
 (() => {
@@ -110,110 +138,175 @@
   const $ = id => document.getElementById(id);
   const STORAGE_KEY = 'idd_rd_gas_endpoint';
   let allRows = [];
-  let lastPayload = null;
+  let sortKey = 'accScore';
+  let sortDir = -1;
+  let refreshTimer = null;
+  let expandedPair = null;
 
   function setStatus(message, kind='') {
     const el = $('status'); el.textContent = message; el.className = 'status ' + kind;
   }
   function endpoint() { return $('endpoint').value.trim().replace(/\/+$/, ''); }
+  function isMissing(v) { return v === null || v === undefined || v === '' || v === '—'; }
   function fmtNumber(value, digits=2) {
+    if (isMissing(value)) return '—';
     const n = Number(value);
     return Number.isFinite(n) ? n.toLocaleString('id-ID',{maximumFractionDigits:digits}) : '—';
   }
+  function fmtPct(value, digits=2) {
+    if (isMissing(value)) return '—';
+    const n = Number(value);
+    if (!Number.isFinite(n)) return '—';
+    return (n > 0 ? '+' : '') + n.toLocaleString('id-ID',{maximumFractionDigits:digits}) + '%';
+  }
   function fmtPrice(value) {
+    if (isMissing(value)) return '—';
     const n = Number(value);
     if (!Number.isFinite(n)) return '—';
     return 'Rp ' + n.toLocaleString('id-ID',{maximumFractionDigits:n < 1 ? 8 : 2});
+  }
+  function fmtCompactIdr(value) {
+    if (isMissing(value)) return '—';
+    const n = Number(value);
+    if (!Number.isFinite(n)) return '—';
+    if (n >= 1e9) return 'Rp ' + (n/1e9).toLocaleString('id-ID',{maximumFractionDigits:2}) + ' M';
+    if (n >= 1e6) return 'Rp ' + (n/1e6).toLocaleString('id-ID',{maximumFractionDigits:1}) + ' Jt';
+    return 'Rp ' + n.toLocaleString('id-ID',{maximumFractionDigits:0});
   }
   function fmtTime(value) {
     if (!value) return '—';
     const d = new Date(value);
     return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleString('id-ID',{timeZone:'Asia/Jakarta'});
   }
-  function pick(obj, keys, fallback=null) {
-    for (const key of keys) if (obj && obj[key] !== undefined && obj[key] !== null) return obj[key];
-    return fallback;
+  function badge(r) {
+    const code = String(r.statusCode || '');
+    const cls = code === 'ACCUMULATION' ? 'good' : (code === 'MOVING' ? 'warn' : (code === 'PUMP_RISK' ? 'orange' : (code === 'DISTRIBUTION' || code === 'INSUFFICIENT' ? 'bad' : '')));
+    const span = document.createElement('span'); span.className = 'tag ' + cls; span.textContent = r.status || '—';
+    if (r.dataQuality) span.title = r.dataQuality;
+    return span;
   }
-  function statusType(row) {
-    const raw = String(pick(row,['status','signal','label'],'')).toLowerCase();
-    if (raw.includes('data tidak cukup') || raw.includes('insufficient')) return 'insufficient';
-    if (raw.includes('quiet') || raw.includes('akumulasi')) return 'candidate';
-    if (raw.includes('buy pressure') || raw.includes('mulai bergerak') || raw.includes('moving')) return 'moving';
-    if (raw.includes('abnormal')) return 'abnormal';
-    return 'other';
+  function obBadge(raw) {
+    const s = String(raw || 'OB TIDAK TERSEDIA').toUpperCase();
+    const span = document.createElement('span'); span.textContent = s;
+    span.className = s === 'OB VALID' ? 'ob-valid' : (s === 'OB TIPIS' ? 'ob-thin' : 'ob-none');
+    return span;
   }
-  function badge(row) {
-    const type = statusType(row);
-    const text = String(pick(row,['status','signal','label'],'Belum diklasifikasi'));
-    const cls = type === 'candidate' ? 'good' : (type === 'moving' || type === 'abnormal' ? 'warn' : (type === 'insufficient' ? 'bad' : ''));
-    const span = document.createElement('span'); span.className = 'tag ' + cls; span.textContent = text; return span;
+  function getValForSort(r, key) {
+    if (key === 'pair') return String(r.pair || '');
+    const v = r[key];
+    return isMissing(v) ? (sortDir === -1 ? -Infinity : Infinity) : Number(v);
+  }
+  function updateSortHeaders() {
+    document.querySelectorAll('th.sortable').forEach(th => {
+      const label = th.textContent.replace(/ [▲▼]$/, '');
+      th.textContent = th.dataset.key === sortKey ? label + (sortDir === -1 ? ' ▼' : ' ▲') : label;
+    });
   }
   function render() {
     const q = $('search').value.trim().toLowerCase(), filter = $('filter').value;
-    const rows = allRows.filter(r => {
-      const pair = String(pick(r,['pair','symbol','coin','currency'],'')).toLowerCase();
-      return (!q || pair.includes(q)) && (filter === 'all' || statusType(r) === filter);
+    let rows = allRows.filter(r => (!q || String(r.pair || '').toLowerCase().includes(q)) && (filter === 'all' || r.statusCode === filter));
+    rows.sort((a,b) => {
+      const va = getValForSort(a, sortKey), vb = getValForSort(b, sortKey);
+      return sortKey === 'pair' ? va.localeCompare(vb) * sortDir : (va - vb) * sortDir;
     });
+    $('rowCount').textContent = allRows.length ? `(menampilkan ${rows.length} dari ${allRows.length} koin)` : '';
     const body = $('rows'); body.replaceChildren();
     if (!rows.length) {
-      const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=8;td.className='empty';td.textContent=allRows.length?'Tidak ada koin sesuai filter.':'Belum ada data cloud.';tr.append(td);body.append(tr);return;
+      const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=13;td.className='empty';
+      td.textContent=allRows.length?'Tidak ada koin sesuai filter.':'Belum ada data cloud.';
+      tr.append(td);body.append(tr);return;
     }
     for (const r of rows) {
-      const tr=document.createElement('tr');
-      const pair=String(pick(r,['pair','symbol','coin','currency'],'—')).toUpperCase().replace(/_IDR$/,'');
-      const values=[
-        pair,
-        fmtPrice(pick(r,['price','last','lastPrice','last_price'])),
-        (Number.isFinite(Number(pick(r,['change24h','change_24h','price_change_percent']))) ? fmtNumber(pick(r,['change24h','change_24h','price_change_percent']))+'%' : '—'),
-        fmtPrice(pick(r,['volumeIdr','volume_idr','vol_idr','quoteVolume'])),
-        Number.isFinite(Number(pick(r,['buyPct','buy_pct','buyPercent']))) ? fmtNumber(pick(r,['buyPct','buy_pct','buyPercent']))+'%' : '—',
-        fmtNumber(pick(r,['bidAskRatio','bid_ask_ratio','bidAsk'],'—'),3),
-        fmtNumber(pick(r,['score','radarScore','radar_score'],'—'),0)
+      const tr = document.createElement('tr'); tr.className = 'main-row';
+      tr.addEventListener('click', () => { expandedPair = expandedPair === r.pair ? null : r.pair; render(); });
+      const ch1h = r.change1h, ch24h = r.change24h;
+      const cells = [
+        {text: String(r.pair || '—').toUpperCase().replace(/_IDR$/,''), cls: 'coin'},
+        {text: fmtPrice(r.price)},
+        {text: fmtPct(ch1h), cls: !isMissing(ch1h) && ch1h > 0 ? 'pos' : (!isMissing(ch1h) && ch1h < 0 ? 'neg' : '')},
+        {text: fmtPct(ch24h), cls: !isMissing(ch24h) && ch24h > 0 ? 'pos' : (!isMissing(ch24h) && ch24h < 0 ? 'neg' : '')},
+        {text: fmtCompactIdr(r.vol1h)},
+        {text: isMissing(r.buyPct) ? '—' : fmtNumber(r.buyPct, 1) + '%'},
+        {text: fmtNumber(r.bidAskRatio, 2)}
       ];
-      values.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===0)td.className='coin';if(i===6)td.className='score';tr.append(td);});
-      const td=document.createElement('td');td.append(badge(r));tr.append(td);body.append(tr);
+      cells.forEach(c => { const td=document.createElement('td'); td.textContent=c.text; if(c.cls) td.className=c.cls; tr.append(td); });
+      const tdOb = document.createElement('td'); tdOb.append(obBadge(r.obStatus)); tr.append(tdOb);
+      const tdPers = document.createElement('td'); tdPers.textContent = r.persistenceCount > 0 ? r.persistenceCount + 'x' : '—'; tr.append(tdPers);
+      const tdAcc = document.createElement('td'); tdAcc.className = 'score-acc'; tdAcc.textContent = fmtNumber(r.accScore, 0); tr.append(tdAcc);
+      const tdPump = document.createElement('td'); tdPump.className = 'score-risk'; tdPump.textContent = fmtNumber(r.pumpRiskScore, 0); tr.append(tdPump);
+      const tdDist = document.createElement('td'); tdDist.className = 'score-dist'; tdDist.textContent = fmtNumber(r.distScore, 0); tr.append(tdDist);
+      const tdBadge = document.createElement('td'); tdBadge.append(badge(r)); tr.append(tdBadge);
+      body.append(tr);
+
+      if (expandedPair === r.pair) {
+        const dtr = document.createElement('tr'); dtr.className = 'detail-row';
+        const dtd = document.createElement('td'); dtd.colSpan = 13;
+        const b = r.breakdown || {};
+        dtd.innerHTML = `<div class="breakdown">
+          <span class="bd-item"><b>Kualitas Data:</b> ${r.dataQuality || '—'} (60m Penuh: ${r.coversFullHour ? 'YA' : 'TIDAK'}, Trade 1J: ${r.tradeCount1h ?? 0}/${r.rawTradeCount ?? 0})</span>
+          <span class="bd-item"><b>Buy Value 1J:</b> ${fmtCompactIdr(r.buyValue1h)} | <b>Sell Value 1J:</b> ${fmtCompactIdr(r.sellValue1h)}</span>
+          <span class="bd-item"><b>Bid Depth Δ:</b> ${fmtPct(r.bidDepthChangePct)} | <b>Ask Depth Δ:</b> ${fmtPct(r.askDepthChangePct)} | <b>Spread:</b> ${fmtPct(r.spreadPct)}</span>
+          <span class="bd-item"><b>Persistence:</b> ${r.persistenceLabel || '—'}</span>
+          <span class="bd-item"><b>Breakdown Acc:</b> Buy +${b.buyPressure||0} · Vol +${b.volumeAnomaly||0} · OB +${b.orderBook||0} · Persist +${b.persistence||0}</span>
+        </div>`;
+        dtr.append(dtd); body.append(dtr);
+      }
     }
   }
   function updateStats(payload) {
-    const stats=payload.stats || {};
-    const count=allRows.length;
-    const n=type=>allRows.filter(r=>statusType(r)===type).length;
-    $('totalCoins').textContent=fmtNumber(pick(stats,['totalCoins','total_coins'],count),0);
-    $('candidateCount').textContent=fmtNumber(pick(stats,['quietAccumulation','candidateCount','candidate_count'],n('candidate')),0);
-    $('movingCount').textContent=fmtNumber(pick(stats,['moving','movingCount','moving_count'],n('moving')),0);
-    $('insufficientCount').textContent=fmtNumber(pick(stats,['insufficient','insufficientCount','insufficient_count'],n('insufficient')),0);
-    $('updatedAt').textContent='Update terakhir: '+fmtTime(pick(payload,['generatedAt','generated_at','updatedAt','updated_at']));
+    const stats = payload.stats || {};
+    $('totalCoins').textContent = fmtNumber(stats.totalCoins ?? allRows.length, 0);
+    $('candidateCount').textContent = fmtNumber(stats.quietAccumulation ?? 0, 0);
+    $('movingCount').textContent = fmtNumber(stats.moving ?? 0, 0);
+    $('riskCount').textContent = fmtNumber((stats.pumpRisk || 0) + (stats.distribution || 0), 0);
+    $('insufficientCount').textContent = fmtNumber(stats.insufficient ?? 0, 0);
+    $('updatedAt').textContent = 'Update terakhir: ' + fmtTime(payload.generatedAt);
+    const pill = $('scanStatusPill');
+    const st = String(payload.scanStatus || 'IDLE').toUpperCase();
+    pill.innerHTML = 'Scan: <b>' + st + '</b>';
+    pill.className = 'pill ' + (st === 'RUNNING' ? 'running' : (st === 'COMPLETED' ? 'done' : ''));
   }
   async function loadDashboard() {
-    const base=endpoint();
+    const base = endpoint();
     if (!base) { setStatus('Masukkan URL Web App GAS terlebih dahulu.'); return; }
-    if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/i.test(base)) {
-      setStatus('Format URL belum sesuai. Gunakan URL Web App Google Apps Script yang berakhiran /exec.','error'); return;
-    }
-    $('refreshBtn').disabled=true;setStatus('Mengambil hasil scan cloud…');
+    $('refreshBtn').disabled = true; setStatus('Mengambil snapshot resmi V3…');
     try {
-      const url=base+'?action=dashboard&_='+Date.now();
-      const response=await fetch(url,{method:'GET',cache:'no-store'});
-      if (!response.ok) throw new Error('HTTP '+response.status);
-      const payload=await response.json();
-      if (!payload || payload.ok===false) throw new Error(payload && payload.error ? payload.error : 'Respons cloud tidak valid');
-      lastPayload=payload;
-      const data=pick(payload,['candidates','results','rows','data'],[]);
-      allRows=Array.isArray(data)?data:[];
-      updateStats(payload);render();
-      const baseline=fmtTime(pick(payload,['baselineAt','baseline_at']));
-      const next=fmtTime(pick(payload,['nextScanAt','next_scan_at']));
-      setStatus('Terhubung. Baseline: '+baseline+' · Scan berikutnya: '+next,'ok');
+      const response = await fetch(base + '?action=dashboard&_=' + Date.now(), {method:'GET', cache:'no-store'});
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const payload = await response.json();
+      if (!payload || payload.ok === false) throw new Error(payload && payload.error ? payload.error : 'Respons tidak valid');
+      allRows = Array.isArray(payload.results) ? payload.results : [];
+      updateStats(payload); updateSortHeaders(); render();
+      setStatus('Terhubung (' + (payload.version||'V3') + '). Baseline: ' + fmtTime(payload.baselineAt) + ' · Scan berikutnya: ' + fmtTime(payload.nextScanAt), 'ok');
     } catch(err) {
-      setStatus('Gagal memuat data cloud: '+err.message+'. Pastikan GAS sudah menyediakan action=dashboard dan akses Web App sesuai.','error');
-    } finally { $('refreshBtn').disabled=false; }
+      setStatus('Gagal memuat data cloud: ' + err.message, 'error');
+    } finally { $('refreshBtn').disabled = false; }
   }
-  $('saveBtn').addEventListener('click',()=>{const v=endpoint();if(v){localStorage.setItem(STORAGE_KEY,v);setStatus('URL disimpan di browser/perangkat ini.');loadDashboard();}});
-  $('refreshBtn').addEventListener('click',loadDashboard);
-  $('search').addEventListener('input',render);
-  $('filter').addEventListener('change',render);
-  const saved=localStorage.getItem(STORAGE_KEY);if(saved)$('endpoint').value=saved;
-  if(saved)loadDashboard();
+  document.querySelectorAll('th.sortable').forEach(th => {
+    th.addEventListener('click', () => {
+      const k = th.dataset.key;
+      if (sortKey === k) sortDir *= -1;
+      else { sortKey = k; sortDir = k === 'pair' ? 1 : -1; }
+      updateSortHeaders(); render();
+    });
+  });
+  $('autoRefresh').addEventListener('change', () => {
+    if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+    const ms = Number($('autoRefresh').value);
+    if (ms > 0) refreshTimer = setInterval(loadDashboard, ms);
+  });
+  $('saveBtn').addEventListener('click', () => {
+    const v = endpoint();
+    if (v) { localStorage.setItem(STORAGE_KEY, v); setStatus('URL disimpan.'); loadDashboard(); }
+  });
+  $('clearBtn').addEventListener('click', () => {
+    localStorage.removeItem(STORAGE_KEY); $('endpoint').value = ''; setStatus('URL dihapus.');
+  });
+  $('refreshBtn').addEventListener('click', loadDashboard);
+  $('search').addEventListener('input', render);
+  $('filter').addEventListener('change', render);
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) { $('endpoint').value = saved; loadDashboard(); }
 })();
 </script>
 </body>
