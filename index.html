@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>INDODAX RADAR | IDD-RD V3.3</title>
+  <title>INDODAX RADAR | IDD-RD</title>
   <style>
     :root {
       --bg: #07101c;
@@ -51,13 +51,8 @@
     .controls {
       display: grid; grid-template-columns: 1.5fr 1.1fr 0.8fr auto; gap: 10px; align-items: end;
     }
-    .manual-row {
-      display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 10px; align-items: end;
-      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line);
-    }
     @media (max-width: 760px) {
       .controls { grid-template-columns: 1fr; }
-      .manual-row { grid-template-columns: 1fr 1fr; }
     }
     label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
     input, select, button {
@@ -139,8 +134,8 @@
 <div class="wrap">
   <div class="topbar">
     <div>
-      <div class="title">INDODAX RADAR <span>| IDD-RD V3.3</span></div>
-      <div class="subtitle">Data Integrity · Trade Coverage &amp; Snapshot Freshness · Manual Δ Filter · Closed 1H Candle Change · Separated Risk Scoring (0–100)</div>
+      <div class="title">INDODAX RADAR</div>
+      <div class="subtitle">Data Integrity · Trade Coverage &amp; Snapshot Freshness · Volume, Order Book &amp; Accumulation Scoring</div>
     </div>
     <div class="pills">
       <div class="pill" id="scanPill">Scan: <b>—</b></div>
@@ -159,7 +154,6 @@
         <label for="statusFilter">Filter sinyal</label>
         <select id="statusFilter">
           <option value="ALL">Semua hasil</option>
-          <option value="MANUAL_RANGE">Lolos Filter Manual Δ</option>
           <option value="ACCUMULATION">Quiet Accumulation</option>
           <option value="MOVING">Mulai Bergerak</option>
           <option value="PUMP_RISK">Risiko Pump</option>
@@ -180,26 +174,7 @@
         <button id="reloadBtn" type="button">Muat ulang</button>
       </div>
     </div>
-
-    <div class="manual-row">
-      <div>
-        <label for="minCh24">Min Δ 24J (%)</label>
-        <input id="minCh24" type="number" step="0.5" value="-5" />
-      </div>
-      <div>
-        <label for="maxCh24">Max Δ 24J (%)</label>
-        <input id="maxCh24" type="number" step="0.5" value="8" />
-      </div>
-      <div>
-        <label for="maxCh1h">Max Δ 1J Candle (%)</label>
-        <input id="maxCh1h" type="number" step="0.5" value="5" />
-      </div>
-      <div>
-        <button id="resetRangeBtn" class="btn-sec" type="button">Reset</button>
-      </div>
-    </div>
-
-    <div class="status-line" id="connStatus">Memuat koneksi cloud...</div>
+<div class="status-line" id="connStatus">Memuat koneksi cloud...</div>
     <details>
       <summary>Pengaturan koneksi cloud</summary>
       <div class="cfg-row">
@@ -229,8 +204,6 @@
           <tr>
             <th>Koin</th>
             <th class="num">Harga IDR</th>
-            <th class="num">Δ 1J Candle</th>
-            <th class="num">Δ 24J</th>
             <th class="num">Vol Trade 1J</th>
             <th class="num">Buy % 1J</th>
             <th class="num">Bid/Ask</th>
@@ -245,7 +218,7 @@
           </tr>
         </thead>
         <tbody id="tbody">
-          <tr><td colspan="15" class="empty">Belum ada data cloud.</td></tr>
+          <tr><td colspan="13" class="empty">Belum ada data cloud.</td></tr>
         </tbody>
       </table>
     </div>
@@ -257,9 +230,7 @@
 
 <script>
   const STORAGE_KEY = 'idd_rd_api_url';
-  const RANGE_KEY = 'idd_rd_manual_range';
   const DEFAULT_API_URL = '';
-  const DEFAULT_RANGE = { minCh24: -5, maxCh24: 8, maxCh1h: 5 };
 
   let allResults = [];
   let expandedPair = null;
@@ -280,43 +251,6 @@
     } catch { return false; }
   }
 
-  function loadRange() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(RANGE_KEY) || 'null');
-      const r = saved && typeof saved === 'object' ? { ...DEFAULT_RANGE, ...saved } : DEFAULT_RANGE;
-      $('minCh24').value = r.minCh24;
-      $('maxCh24').value = r.maxCh24;
-      $('maxCh1h').value = r.maxCh1h;
-    } catch {
-      $('minCh24').value = DEFAULT_RANGE.minCh24;
-      $('maxCh24').value = DEFAULT_RANGE.maxCh24;
-      $('maxCh1h').value = DEFAULT_RANGE.maxCh1h;
-    }
-  }
-
-  function getRange() {
-    const minCh24 = Number($('minCh24').value);
-    const maxCh24 = Number($('maxCh24').value);
-    const maxCh1h = Number($('maxCh1h').value);
-    return {
-      minCh24: Number.isFinite(minCh24) ? minCh24 : DEFAULT_RANGE.minCh24,
-      maxCh24: Number.isFinite(maxCh24) ? maxCh24 : DEFAULT_RANGE.maxCh24,
-      maxCh1h: Number.isFinite(maxCh1h) ? maxCh1h : DEFAULT_RANGE.maxCh1h
-    };
-  }
-
-  function saveRange() {
-    localStorage.setItem(RANGE_KEY, JSON.stringify(getRange()));
-  }
-
-  function passesManualRange(r, range) {
-    if (r.change24h === null || r.change24h === undefined || r.change24h === '') return false;
-    if (r.change1h === null || r.change1h === undefined || r.change1h === '') return false;
-    const c24 = Number(r.change24h);
-    const c1h = Number(r.change1h);
-    if (!Number.isFinite(c24) || !Number.isFinite(c1h)) return false;
-    return c24 >= range.minCh24 && c24 <= range.maxCh24 && c1h <= range.maxCh1h;
-  }
 
   function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -383,12 +317,9 @@
   function render() {
     const q = $('searchInput').value.trim().toLowerCase();
     const f = $('statusFilter').value;
-    const range = getRange();
-    const rangeValid = range.minCh24 <= range.maxCh24;
     const rows = allResults.filter(r => {
       if (q && !String(r.pair || '').toLowerCase().includes(q)) return false;
-      if (f === 'MANUAL_RANGE') return rangeValid && passesManualRange(r, range);
-      if (f === 'ACCUMULATION') return r.statusCode === 'ACCUMULATION' && rangeValid && passesManualRange(r, range);
+      if (f === 'ACCUMULATION') return r.statusCode === 'ACCUMULATION';
       if (f !== 'ALL' && r.statusCode !== f) return false;
       return true;
     });
@@ -396,7 +327,7 @@
     $('rowCount').textContent = `(${rows.length} tampil)`;
     const tb = $('tbody');
     if (!rows.length) {
-      tb.innerHTML = '<tr><td colspan="15" class="empty">Tidak ada koin yang cocok dengan filter.</td></tr>';
+      tb.innerHTML = '<tr><td colspan="13" class="empty">Tidak ada koin yang cocok dengan filter.</td></tr>';
       return;
     }
 
@@ -411,9 +342,7 @@
         <tr class="data-row" data-pair="${escapeHtml(r.pair)}">
           <td><b>${escapeHtml(r.pair)}</b></td>
           <td class="num">${fmtIdr(r.price)}</td>
-          <td class="num">${fmtPct(r.change1h)}</td>
-          <td class="num">${fmtPct(r.change24h)}</td>
-          <td class="num">${fmtCompactIdr(r.vol1h)}</td>
+                    <td class="num">${fmtCompactIdr(r.vol1h)}</td>
           <td class="num">${buyPct}</td>
           <td class="num">${ratio}</td>
           <td>${coverageBadge(escapeHtml(r.tradeCoverage))}</td>
@@ -431,14 +360,13 @@
         const b = r.breakdown || {};
         html += `
           <tr class="detail-row">
-            <td colspan="15">
+            <td colspan="13">
               <div class="detail-grid">
                 <div class="dbox"><div class="dk">Raw Acc / Persist Bonus</div><div class="dv">${Number(r.rawAccScore || 0)} + ${Number(r.persistenceBonus || 0)} = ${Number(r.accScore || 0)}</div></div>
                 <div class="dbox"><div class="dk">Buy / Vol / OB / Base</div><div class="dv">${b.buyPressure||0} / ${b.volumeAnomaly||0} / ${b.orderBook||0} / ${b.baselineBonus||0}</div></div>
                 <div class="dbox"><div class="dk">Trade Coverage / Count 1J</div><div class="dv">${escapeHtml(r.tradeCoverage || 'UNKNOWN')} (${r.tradeCount1h || 0} / raw ${r.rawTradeCount || 0})</div></div>
                 <div class="dbox"><div class="dk">Snapshot / Baseline</div><div class="dv">${escapeHtml(r.snapshotFreshness || 'MISSING')} / ${r.baselineValid ? 'VALID' : '—'}</div></div>
                 <div class="dbox"><div class="dk">Volume 24J (Source)</div><div class="dv">${fmtCompactIdr(r.volumeIdr)} (${escapeHtml(r.volumeSource || 'UNKNOWN')})</div></div>
-                <div class="dbox"><div class="dk">Validitas Harga (antar-scan / 24J)</div><div class="dv">${r.priceChange1hValid ? 'OK' : 'NULL'} / ${r.priceChange24hValid ? 'OK' : 'NULL'}</div></div>
                 <div class="dbox"><div class="dk">Bid / Ask Depth (20 lapis)</div><div class="dv">${fmtCompactIdr(r.bidDepth)} / ${fmtCompactIdr(r.askDepth)}</div></div>
                 <div class="dbox"><div class="dk">Catatan Kualitas Data</div><div class="dv">${escapeHtml(r.dataQuality || '—')}</div></div>
               </div>
@@ -527,26 +455,7 @@
 
   $('searchInput').addEventListener('input', render);
   $('statusFilter').addEventListener('change', render);
-  ['minCh24', 'maxCh24', 'maxCh1h'].forEach(id => {
-    $(id).addEventListener('input', () => {
-      const range = getRange();
-      saveRange();
-      if (range.minCh24 > range.maxCh24) {
-        $('connStatus').className = 'status-line err';
-        $('connStatus').textContent = 'Filter tidak valid: Min Δ 24J tidak boleh lebih besar dari Max Δ 24J.';
-      }
-      render();
-    });
-  });
-  $('resetRangeBtn').addEventListener('click', () => {
-    $('minCh24').value = DEFAULT_RANGE.minCh24;
-    $('maxCh24').value = DEFAULT_RANGE.maxCh24;
-    $('maxCh1h').value = DEFAULT_RANGE.maxCh1h;
-    saveRange();
-    render();
-  });
-
-  $('reloadBtn').addEventListener('click', loadDashboard);
+$('reloadBtn').addEventListener('click', loadDashboard);
   $('saveUrlBtn').addEventListener('click', () => {
     const val = $('apiUrlInput').value.trim();
     if (!validApiUrl(val)) {
@@ -563,7 +472,6 @@
     if (sec > 0) refreshTimer = setInterval(loadDashboard, sec * 1000);
   });
 
-  loadRange();
   $('apiUrlInput').value = getApiUrl();
   loadDashboard();
 </script>
