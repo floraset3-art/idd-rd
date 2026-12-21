@@ -48,9 +48,16 @@
       border-radius: 10px; padding: 12px 14px; margin-bottom: 12px;
     }
     .controls {
-      display: grid; grid-template-columns: 1.5fr 1fr 0.8fr auto; gap: 10px; align-items: end;
+      display: grid; grid-template-columns: 1.5fr 1.1fr 0.8fr auto; gap: 10px; align-items: end;
     }
-    @media (max-width: 760px) { .controls { grid-template-columns: 1fr; } }
+    .manual-row {
+      display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 10px; align-items: end;
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line);
+    }
+    @media (max-width: 760px) {
+      .controls { grid-template-columns: 1fr; }
+      .manual-row { grid-template-columns: 1fr 1fr; }
+    }
     label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
     input, select, button {
       width: 100%; padding: 8px 10px; border-radius: 7px; border: 1px solid var(--line);
@@ -61,6 +68,11 @@
       white-space: nowrap; width: auto; padding: 8px 14px;
     }
     button:hover { background: #1474ac; }
+    button.btn-sec {
+      background: #132238; border-color: var(--line); color: var(--muted);
+    }
+    button.btn-sec:hover { color: var(--text); background: #1b2f4d; }
+
     .status-line { margin-top: 8px; font-size: 12px; color: var(--muted); }
     .status-line.ok { color: var(--green); }
     .status-line.err { color: var(--red); }
@@ -127,7 +139,7 @@
   <div class="topbar">
     <div>
       <div class="title">INDODAX RADAR <span>| IDD-RD V3.2</span></div>
-      <div class="subtitle">Data Integrity · Trade Coverage &amp; Snapshot Freshness · Persistence · Separated Risk Scoring (0–100)</div>
+      <div class="subtitle">Data Integrity · Trade Coverage &amp; Snapshot Freshness · Manual Δ Filter · Separated Risk Scoring (0–100)</div>
     </div>
     <div class="pills">
       <div class="pill" id="scanPill">Scan: <b>—</b></div>
@@ -140,12 +152,13 @@
     <div class="controls">
       <div>
         <label for="searchInput">Cari koin</label>
-        <input id="searchInput" type="text" placeholder="Contoh: btc, pepe, shib" />
+        <input id="searchInput" type="text" placeholder="Contoh: btc, pepe, shib, waves" />
       </div>
       <div>
         <label for="statusFilter">Filter sinyal</label>
         <select id="statusFilter">
           <option value="ALL">Semua hasil</option>
+          <option value="MANUAL_RANGE">Lolos Filter Manual Δ</option>
           <option value="ACCUMULATION">Quiet Accumulation</option>
           <option value="MOVING">Mulai Bergerak</option>
           <option value="PUMP_RISK">Risiko Pump</option>
@@ -166,6 +179,25 @@
         <button id="reloadBtn" type="button">Muat ulang</button>
       </div>
     </div>
+
+    <div class="manual-row">
+      <div>
+        <label for="minCh24">Min Δ 24J (%)</label>
+        <input id="minCh24" type="number" step="0.5" value="-5" />
+      </div>
+      <div>
+        <label for="maxCh24">Max Δ 24J (%)</label>
+        <input id="maxCh24" type="number" step="0.5" value="8" />
+      </div>
+      <div>
+        <label for="maxCh1h">Max Δ 1J (%)</label>
+        <input id="maxCh1h" type="number" step="0.5" value="5" />
+      </div>
+      <div>
+        <button id="resetRangeBtn" class="btn-sec" type="button">Reset</button>
+      </div>
+    </div>
+
     <div class="status-line" id="connStatus">Memuat koneksi cloud...</div>
     <details>
       <summary>Pengaturan koneksi cloud</summary>
@@ -186,7 +218,7 @@
 
   <div class="card">
     <div class="table-head">
-      <div style="font-weight:700;">Hasil Radar Resmi</div>
+      <div style="font-weight:700;">Hasil Radar Resmi <span class="muted" id="rowCount" style="font-weight:400;"></span></div>
       <div class="muted" id="lastUpdate">Update terakhir: —</div>
     </div>
     <div class="table-wrap">
@@ -223,7 +255,10 @@
 
 <script>
   const STORAGE_KEY = 'idd_rd_api_url';
+  const RANGE_KEY = 'idd_rd_manual_range';
   const DEFAULT_API_URL = '';
+  const DEFAULT_RANGE = { minCh24: -5, maxCh24: 8, maxCh1h: 5 };
+
   let allResults = [];
   let expandedPair = null;
   let refreshTimer = null;
@@ -232,6 +267,44 @@
 
   function getApiUrl() {
     return (localStorage.getItem(STORAGE_KEY) || DEFAULT_API_URL).trim();
+  }
+
+  function loadRange() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(RANGE_KEY) || 'null');
+      const r = saved && typeof saved === 'object' ? { ...DEFAULT_RANGE, ...saved } : DEFAULT_RANGE;
+      $('minCh24').value = r.minCh24;
+      $('maxCh24').value = r.maxCh24;
+      $('maxCh1h').value = r.maxCh1h;
+    } catch {
+      $('minCh24').value = DEFAULT_RANGE.minCh24;
+      $('maxCh24').value = DEFAULT_RANGE.maxCh24;
+      $('maxCh1h').value = DEFAULT_RANGE.maxCh1h;
+    }
+  }
+
+  function getRange() {
+    const minCh24 = Number($('minCh24').value);
+    const maxCh24 = Number($('maxCh24').value);
+    const maxCh1h = Number($('maxCh1h').value);
+    return {
+      minCh24: Number.isFinite(minCh24) ? minCh24 : DEFAULT_RANGE.minCh24,
+      maxCh24: Number.isFinite(maxCh24) ? maxCh24 : DEFAULT_RANGE.maxCh24,
+      maxCh1h: Number.isFinite(maxCh1h) ? maxCh1h : DEFAULT_RANGE.maxCh1h
+    };
+  }
+
+  function saveRange() {
+    localStorage.setItem(RANGE_KEY, JSON.stringify(getRange()));
+  }
+
+  function passesManualRange(r, range) {
+    if (r.change24h === null || r.change24h === undefined || r.change24h === '') return false;
+    if (r.change1h === null || r.change1h === undefined || r.change1h === '') return false;
+    const c24 = Number(r.change24h);
+    const c1h = Number(r.change1h);
+    if (!Number.isFinite(c24) || !Number.isFinite(c1h)) return false;
+    return c24 >= range.minCh24 && c24 <= range.maxCh24 && c1h <= range.maxCh1h;
   }
 
   function fmtIdr(v) {
@@ -293,12 +366,17 @@
   function render() {
     const q = $('searchInput').value.trim().toLowerCase();
     const f = $('statusFilter').value;
+    const range = getRange();
+
     const rows = allResults.filter(r => {
       if (q && !String(r.pair || '').toLowerCase().includes(q)) return false;
+      if (f === 'MANUAL_RANGE') return passesManualRange(r, range);
+      if (f === 'ACCUMULATION') return r.statusCode === 'ACCUMULATION' && passesManualRange(r, range);
       if (f !== 'ALL' && r.statusCode !== f) return false;
       return true;
     });
 
+    $('rowCount').textContent = `(${rows.length} tampil)`;
     const tb = $('tbody');
     if (!rows.length) {
       tb.innerHTML = '<tr><td colspan="15" class="empty">Tidak ada koin yang cocok dengan filter.</td></tr>';
@@ -405,6 +483,17 @@
 
   $('searchInput').addEventListener('input', render);
   $('statusFilter').addEventListener('change', render);
+  ['minCh24', 'maxCh24', 'maxCh1h'].forEach(id => {
+    $(id).addEventListener('input', () => { saveRange(); render(); });
+  });
+  $('resetRangeBtn').addEventListener('click', () => {
+    $('minCh24').value = DEFAULT_RANGE.minCh24;
+    $('maxCh24').value = DEFAULT_RANGE.maxCh24;
+    $('maxCh1h').value = DEFAULT_RANGE.maxCh1h;
+    saveRange();
+    render();
+  });
+
   $('reloadBtn').addEventListener('click', loadDashboard);
   $('saveUrlBtn').addEventListener('click', () => {
     const val = $('apiUrlInput').value.trim();
@@ -418,6 +507,7 @@
     if (sec > 0) refreshTimer = setInterval(loadDashboard, sec * 1000);
   });
 
+  loadRange();
   $('apiUrlInput').value = getApiUrl();
   loadDashboard();
 </script>
