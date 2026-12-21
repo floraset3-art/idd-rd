@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>INDODAX RADAR | IDD-RD</title>
+  <title>INDODAX RADAR | IDD-RD V3.3</title>
   <style>
     :root {
       --bg: #07101c;
@@ -51,8 +51,13 @@
     .controls {
       display: grid; grid-template-columns: 1.5fr 1.1fr 0.8fr auto; gap: 10px; align-items: end;
     }
+    .manual-row {
+      display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 10px; align-items: end;
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line);
+    }
     @media (max-width: 760px) {
       .controls { grid-template-columns: 1fr; }
+      .manual-row { grid-template-columns: 1fr 1fr; }
     }
     label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
     input, select, button {
@@ -134,8 +139,8 @@
 <div class="wrap">
   <div class="topbar">
     <div>
-      <div class="title">INDODAX RADAR</div>
-      <div class="subtitle">Data Integrity · Trade Coverage &amp; Snapshot Freshness · Volume, Order Book &amp; Accumulation Scoring</div>
+      <div class="title">INDODAX RADAR <span>| IDD-RD V3.3</span></div>
+      <div class="subtitle">Data Integrity · Trade Coverage &amp; Snapshot Freshness · Manual Δ Filter · Closed 1H Candle Change · Separated Risk Scoring (0–100)</div>
     </div>
     <div class="pills">
       <div class="pill" id="scanPill">Scan: <b>—</b></div>
@@ -174,7 +179,8 @@
         <button id="reloadBtn" type="button">Muat ulang</button>
       </div>
     </div>
-<div class="status-line" id="connStatus">Memuat koneksi cloud...</div>
+
+    <div class="status-line" id="connStatus">Memuat koneksi cloud...</div>
     <details>
       <summary>Pengaturan koneksi cloud</summary>
       <div class="cfg-row">
@@ -223,7 +229,7 @@
       </table>
     </div>
     <div class="subtitle" style="margin-top:8px;">
-      Klik baris koin untuk melihat rincian komponen skor, <b>Raw Acc vs Persistence Bonus</b>, <b>Volume Source</b>, dan validitas data.
+      Urutan prioritas pemindaian ditentukan backend berdasarkan volume 24J. Klik baris koin untuk melihat rincian komponen skor, <b>Raw Acc vs Persistence Bonus</b>, <b>Volume Source</b>, dan validitas data.
     </div>
   </div>
 </div>
@@ -342,7 +348,7 @@
         <tr class="data-row" data-pair="${escapeHtml(r.pair)}">
           <td><b>${escapeHtml(r.pair)}</b></td>
           <td class="num">${fmtIdr(r.price)}</td>
-                    <td class="num">${fmtCompactIdr(r.vol1h)}</td>
+          <td class="num">${fmtCompactIdr(r.vol1h)}</td>
           <td class="num">${buyPct}</td>
           <td class="num">${ratio}</td>
           <td>${coverageBadge(escapeHtml(r.tradeCoverage))}</td>
@@ -367,6 +373,7 @@
                 <div class="dbox"><div class="dk">Trade Coverage / Count 1J</div><div class="dv">${escapeHtml(r.tradeCoverage || 'UNKNOWN')} (${r.tradeCount1h || 0} / raw ${r.rawTradeCount || 0})</div></div>
                 <div class="dbox"><div class="dk">Snapshot / Baseline</div><div class="dv">${escapeHtml(r.snapshotFreshness || 'MISSING')} / ${r.baselineValid ? 'VALID' : '—'}</div></div>
                 <div class="dbox"><div class="dk">Volume 24J (Source)</div><div class="dv">${fmtCompactIdr(r.volumeIdr)} (${escapeHtml(r.volumeSource || 'UNKNOWN')})</div></div>
+                <div class="dbox"><div class="dk">Validitas Harga (antar-scan / 24J)</div><div class="dv">${r.priceChange1hValid ? 'OK' : 'NULL'} / ${r.priceChange24hValid ? 'OK' : 'NULL'}</div></div>
                 <div class="dbox"><div class="dk">Bid / Ask Depth (20 lapis)</div><div class="dv">${fmtCompactIdr(r.bidDepth)} / ${fmtCompactIdr(r.askDepth)}</div></div>
                 <div class="dbox"><div class="dk">Catatan Kualitas Data</div><div class="dv">${escapeHtml(r.dataQuality || '—')}</div></div>
               </div>
@@ -455,7 +462,9 @@
 
   $('searchInput').addEventListener('input', render);
   $('statusFilter').addEventListener('change', render);
-$('reloadBtn').addEventListener('click', loadDashboard);
+  render();
+
+  $('reloadBtn').addEventListener('click', loadDashboard);
   $('saveUrlBtn').addEventListener('click', () => {
     const val = $('apiUrlInput').value.trim();
     if (!validApiUrl(val)) {
@@ -472,6 +481,7 @@ $('reloadBtn').addEventListener('click', loadDashboard);
     if (sec > 0) refreshTimer = setInterval(loadDashboard, sec * 1000);
   });
 
+  loadRange();
   $('apiUrlInput').value = getApiUrl();
   loadDashboard();
 </script>
