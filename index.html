@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>INDODAX RADAR | IDD-RD V3.2</title>
+  <title>INDODAX RADAR | IDD-RD V3.3</title>
   <style>
     :root {
       --bg: #07101c;
@@ -42,6 +42,7 @@
     .pill b { color: var(--text); }
     .pill.running { border-color: var(--yellow); color: var(--yellow); }
     .pill.completed { border-color: var(--green); color: var(--green); }
+    .pill.err { border-color: var(--red); color: var(--red); }
 
     .card {
       background: var(--panel); border: 1px solid var(--line);
@@ -83,7 +84,7 @@
     .cfg-row input { flex: 1; min-width: 240px; }
 
     .stats {
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 12px;
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 12px;
     }
     @media (max-width: 900px) { .stats { grid-template-columns: repeat(2, 1fr); } }
     .stat {
@@ -138,12 +139,12 @@
 <div class="wrap">
   <div class="topbar">
     <div>
-      <div class="title">INDODAX RADAR <span>| IDD-RD V3.2</span></div>
-      <div class="subtitle">Data Integrity · Trade Coverage &amp; Snapshot Freshness · Manual Δ Filter · Separated Risk Scoring (0–100)</div>
+      <div class="title">INDODAX RADAR <span>| IDD-RD V3.3</span></div>
+      <div class="subtitle">Data Integrity · Trade Coverage &amp; Snapshot Freshness · Manual Δ Filter · Closed 1H Candle Change · Separated Risk Scoring (0–100)</div>
     </div>
     <div class="pills">
       <div class="pill" id="scanPill">Scan: <b>—</b></div>
-      <div class="pill">Interval <b>1 jam</b></div>
+      <div class="pill">Worker <b>5 menit</b></div>
       <div class="pill">Baseline <b>07.00 WIB</b></div>
     </div>
   </div>
@@ -190,7 +191,7 @@
         <input id="maxCh24" type="number" step="0.5" value="8" />
       </div>
       <div>
-        <label for="maxCh1h">Max Δ 1J (%)</label>
+        <label for="maxCh1h">Max Δ 1J Candle (%)</label>
         <input id="maxCh1h" type="number" step="0.5" value="5" />
       </div>
       <div>
@@ -214,6 +215,7 @@
     <div class="stat"><div class="k">Mulai bergerak</div><div class="v" id="stMov">—</div></div>
     <div class="stat"><div class="k">Risiko pump / Distribusi</div><div class="v" id="stRisk">—</div></div>
     <div class="stat"><div class="k">Data tidak lengkap</div><div class="v" id="stIns">—</div></div>
+    <div class="stat"><div class="k">API error</div><div class="v" id="stApiErr">—</div></div>
   </div>
 
   <div class="card">
@@ -227,7 +229,7 @@
           <tr>
             <th>Koin</th>
             <th class="num">Harga IDR</th>
-            <th class="num">Δ 1J</th>
+            <th class="num">Δ 1J Candle</th>
             <th class="num">Δ 24J</th>
             <th class="num">Vol Trade 1J</th>
             <th class="num">Buy % 1J</th>
@@ -269,6 +271,15 @@
     return (localStorage.getItem(STORAGE_KEY) || DEFAULT_API_URL).trim();
   }
 
+  function validApiUrl(value) {
+    try {
+      const u = new URL(value);
+      return u.protocol === 'https:' &&
+        u.hostname === 'script.google.com' &&
+        /^\/macros\/s\/[^/]+\/exec$/.test(u.pathname);
+    } catch { return false; }
+  }
+
   function loadRange() {
     try {
       const saved = JSON.parse(localStorage.getItem(RANGE_KEY) || 'null');
@@ -305,6 +316,12 @@
     const c1h = Number(r.change1h);
     if (!Number.isFinite(c24) || !Number.isFinite(c1h)) return false;
     return c24 >= range.minCh24 && c24 <= range.maxCh24 && c1h <= range.maxCh1h;
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
   }
 
   function fmtIdr(v) {
@@ -347,9 +364,9 @@
   }
 
   function statusBadge(code, label) {
-    if (code === 'ACCUMULATION') return `<span class="badge b-ok">${label}</span>`;
-    if (code === 'MOVING') return `<span class="badge b-warn">${label}</span>`;
-    if (code === 'PUMP_RISK' || code === 'DISTRIBUTION') return `<span class="badge b-err">${label}</span>`;
+    if (code === 'ACCUMULATION') return `<span class="badge b-ok">${escapeHtml(label)}</span>`;
+    if (code === 'MOVING') return `<span class="badge b-warn">${escapeHtml(label)}</span>`;
+    if (code === 'PUMP_RISK' || code === 'DISTRIBUTION') return `<span class="badge b-err">${escapeHtml(label)}</span>`;
     return `<span class="badge b-gray">${label || '—'}</span>`;
   }
 
@@ -367,11 +384,11 @@
     const q = $('searchInput').value.trim().toLowerCase();
     const f = $('statusFilter').value;
     const range = getRange();
-
+    const rangeValid = range.minCh24 <= range.maxCh24;
     const rows = allResults.filter(r => {
       if (q && !String(r.pair || '').toLowerCase().includes(q)) return false;
-      if (f === 'MANUAL_RANGE') return passesManualRange(r, range);
-      if (f === 'ACCUMULATION') return r.statusCode === 'ACCUMULATION' && passesManualRange(r, range);
+      if (f === 'MANUAL_RANGE') return rangeValid && passesManualRange(r, range);
+      if (f === 'ACCUMULATION') return r.statusCode === 'ACCUMULATION' && rangeValid && passesManualRange(r, range);
       if (f !== 'ALL' && r.statusCode !== f) return false;
       return true;
     });
@@ -391,17 +408,17 @@
         ? Number(r.buyPct).toFixed(1) + '%' : '—';
 
       html += `
-        <tr class="data-row" data-pair="${r.pair}">
-          <td><b>${r.pair}</b></td>
+        <tr class="data-row" data-pair="${escapeHtml(r.pair)}">
+          <td><b>${escapeHtml(r.pair)}</b></td>
           <td class="num">${fmtIdr(r.price)}</td>
           <td class="num">${fmtPct(r.change1h)}</td>
           <td class="num">${fmtPct(r.change24h)}</td>
           <td class="num">${fmtCompactIdr(r.vol1h)}</td>
           <td class="num">${buyPct}</td>
           <td class="num">${ratio}</td>
-          <td>${coverageBadge(r.tradeCoverage)}</td>
-          <td>${snapBadge(r.snapshotFreshness)}</td>
-          <td><span class="muted">${r.obStatus || '—'}</span></td>
+          <td>${coverageBadge(escapeHtml(r.tradeCoverage))}</td>
+          <td>${snapBadge(escapeHtml(r.snapshotFreshness))}</td>
+          <td><span class="muted">${escapeHtml(r.obStatus || '—')}</span></td>
           <td>${r.persistenceCount > 0 ? r.persistenceCount + 'x' : '—'}</td>
           <td class="num"><b>${Number(r.accScore || 0)}</b></td>
           <td class="num">${Number(r.pumpRiskScore || 0)}</td>
@@ -418,12 +435,12 @@
               <div class="detail-grid">
                 <div class="dbox"><div class="dk">Raw Acc / Persist Bonus</div><div class="dv">${Number(r.rawAccScore || 0)} + ${Number(r.persistenceBonus || 0)} = ${Number(r.accScore || 0)}</div></div>
                 <div class="dbox"><div class="dk">Buy / Vol / OB / Base</div><div class="dv">${b.buyPressure||0} / ${b.volumeAnomaly||0} / ${b.orderBook||0} / ${b.baselineBonus||0}</div></div>
-                <div class="dbox"><div class="dk">Trade Coverage / Count 1J</div><div class="dv">${r.tradeCoverage || 'UNKNOWN'} (${r.tradeCount1h || 0} / raw ${r.rawTradeCount || 0})</div></div>
-                <div class="dbox"><div class="dk">Snapshot / Baseline</div><div class="dv">${r.snapshotFreshness || 'MISSING'} / ${r.baselineValid ? 'VALID' : '—'}</div></div>
-                <div class="dbox"><div class="dk">Volume 24J (Source)</div><div class="dv">${fmtCompactIdr(r.volumeIdr)} (${r.volumeSource || 'UNKNOWN'})</div></div>
-                <div class="dbox"><div class="dk">Validitas Harga (1J / 24J)</div><div class="dv">${r.priceChange1hValid ? 'OK' : 'NULL'} / ${r.priceChange24hValid ? 'OK' : 'NULL'}</div></div>
+                <div class="dbox"><div class="dk">Trade Coverage / Count 1J</div><div class="dv">${escapeHtml(r.tradeCoverage || 'UNKNOWN')} (${r.tradeCount1h || 0} / raw ${r.rawTradeCount || 0})</div></div>
+                <div class="dbox"><div class="dk">Snapshot / Baseline</div><div class="dv">${escapeHtml(r.snapshotFreshness || 'MISSING')} / ${r.baselineValid ? 'VALID' : '—'}</div></div>
+                <div class="dbox"><div class="dk">Volume 24J (Source)</div><div class="dv">${fmtCompactIdr(r.volumeIdr)} (${escapeHtml(r.volumeSource || 'UNKNOWN')})</div></div>
+                <div class="dbox"><div class="dk">Validitas Harga (antar-scan / 24J)</div><div class="dv">${r.priceChange1hValid ? 'OK' : 'NULL'} / ${r.priceChange24hValid ? 'OK' : 'NULL'}</div></div>
                 <div class="dbox"><div class="dk">Bid / Ask Depth (20 lapis)</div><div class="dv">${fmtCompactIdr(r.bidDepth)} / ${fmtCompactIdr(r.askDepth)}</div></div>
-                <div class="dbox"><div class="dk">Catatan Kualitas Data</div><div class="dv">${r.dataQuality || '—'}</div></div>
+                <div class="dbox"><div class="dk">Catatan Kualitas Data</div><div class="dv">${escapeHtml(r.dataQuality || '—')}</div></div>
               </div>
             </td>
           </tr>
@@ -441,21 +458,38 @@
     });
   }
 
+  let loadInProgress = false;
+  let lastLoadAt = 0;
+
   async function loadDashboard() {
+    if (loadInProgress) return;
     const base = getApiUrl();
     if (!base) {
       $('connStatus').className = 'status-line err';
       $('connStatus').textContent = 'URL Web App belum diisi. Klik "Pengaturan koneksi cloud" lalu tempel URL /exec.';
       return;
     }
+    if (!validApiUrl(base)) {
+      $('connStatus').className = 'status-line err';
+      $('connStatus').textContent = 'URL tidak valid. Gunakan URL Web App Google Apps Script yang berakhiran /exec.';
+      return;
+    }
+
     const url = base + (base.includes('?') ? '&' : '?') + 'action=dashboard';
     $('connStatus').className = 'status-line';
     $('connStatus').textContent = 'Menghubungkan ke cloud...';
+    loadInProgress = true;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
 
     try {
-      const res = await fetch(url, { cache: 'no-store' });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'Respons cloud tidak valid');
+      const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
+      const body = await res.text();
+      let data;
+      try { data = JSON.parse(body); }
+      catch { throw new Error('Respons cloud bukan JSON yang valid (HTTP ' + res.status + ').'); }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (!data || data.ok !== true) throw new Error(data?.error || 'Respons cloud tidak valid');
 
       allResults = Array.isArray(data.results) ? data.results : [];
       const st = data.stats || {};
@@ -464,27 +498,45 @@
       $('stMov').textContent = st.moving ?? 0;
       $('stRisk').textContent = (st.pumpRisk || 0) + ' / ' + (st.distribution || 0);
       $('stIns').textContent = st.insufficient ?? 0;
+      $('stApiErr').textContent = st.apiErrors ?? 0;
 
-      const scanStatus = String(data.scanStatus || 'IDLE').toUpperCase();
+      const scanStatus = String(data.scanStatus || 'IDLE').toUpperCase().replace(/[^A-Z_]/g, '');
       const pill = $('scanPill');
-      pill.className = 'pill ' + (scanStatus === 'RUNNING' ? 'running' : (scanStatus === 'COMPLETED' ? 'completed' : ''));
-      pill.innerHTML = `Scan: <b>${scanStatus}</b>`;
+      pill.className = 'pill ' + (scanStatus === 'RUNNING' ? 'running' :
+        (scanStatus === 'COMPLETED' ? 'completed' : (scanStatus.includes('ERROR') || scanStatus === 'FAILED' ? 'err' : '')));
+      pill.textContent = 'Scan: ';
+      const strong = document.createElement('b');
+      strong.textContent = scanStatus || 'UNKNOWN';
+      pill.appendChild(strong);
 
       $('lastUpdate').textContent = 'Update terakhir: ' + fmtTime(data.generatedAt);
       $('connStatus').className = 'status-line ok';
-      $('connStatus').textContent = `Terhubung (${data.version || 'V3.2'}). Baseline: ${fmtTime(data.baselineAt)}. Scan berikutnya: ${fmtTime(data.nextScanAt)}.`;
-
+      $('connStatus').textContent = `Terhubung (${escapeHtml(data.version || 'V3.2')}). Baseline: ${fmtTime(data.baselineAt)}. Scan berikutnya: ${fmtTime(data.nextScanAt)}.`;
+      lastLoadAt = Date.now();
       render();
     } catch (err) {
       $('connStatus').className = 'status-line err';
-      $('connStatus').textContent = 'Gagal memuat data cloud: ' + err.message;
+      $('connStatus').textContent = (err.name === 'AbortError')
+        ? 'Koneksi timeout setelah 15 detik. Data terakhir tetap ditampilkan.'
+        : 'Gagal memuat data cloud: ' + err.message + '. Data terakhir tetap ditampilkan.';
+    } finally {
+      clearTimeout(timeoutId);
+      loadInProgress = false;
     }
   }
 
   $('searchInput').addEventListener('input', render);
   $('statusFilter').addEventListener('change', render);
   ['minCh24', 'maxCh24', 'maxCh1h'].forEach(id => {
-    $(id).addEventListener('input', () => { saveRange(); render(); });
+    $(id).addEventListener('input', () => {
+      const range = getRange();
+      saveRange();
+      if (range.minCh24 > range.maxCh24) {
+        $('connStatus').className = 'status-line err';
+        $('connStatus').textContent = 'Filter tidak valid: Min Δ 24J tidak boleh lebih besar dari Max Δ 24J.';
+      }
+      render();
+    });
   });
   $('resetRangeBtn').addEventListener('click', () => {
     $('minCh24').value = DEFAULT_RANGE.minCh24;
@@ -497,7 +549,11 @@
   $('reloadBtn').addEventListener('click', loadDashboard);
   $('saveUrlBtn').addEventListener('click', () => {
     const val = $('apiUrlInput').value.trim();
-    if (!val) return;
+    if (!validApiUrl(val)) {
+      $('connStatus').className = 'status-line err';
+      $('connStatus').textContent = 'URL tidak valid. Tempel URL Web App Apps Script lengkap yang berakhiran /exec.';
+      return;
+    }
     localStorage.setItem(STORAGE_KEY, val);
     loadDashboard();
   });
