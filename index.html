@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>INDODAX RADAR | IDD-RD V3.3</title>
+  <title>INDODAX RADAR | IDD-RD V3.2</title>
   <style>
     :root {
       --bg: #07101c;
@@ -42,22 +42,16 @@
     .pill b { color: var(--text); }
     .pill.running { border-color: var(--yellow); color: var(--yellow); }
     .pill.completed { border-color: var(--green); color: var(--green); }
-    .pill.err { border-color: var(--red); color: var(--red); }
 
     .card {
       background: var(--panel); border: 1px solid var(--line);
       border-radius: 10px; padding: 12px 14px; margin-bottom: 12px;
     }
     .controls {
-      display: grid; grid-template-columns: 1.5fr 1.1fr 0.8fr auto; gap: 10px; align-items: end;
-    }
-    .manual-row {
-      display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 10px; align-items: end;
-      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line);
+      display: grid; grid-template-columns: 1.5fr 1.2fr 0.8fr auto; gap: 10px; align-items: end;
     }
     @media (max-width: 760px) {
       .controls { grid-template-columns: 1fr; }
-      .manual-row { grid-template-columns: 1fr 1fr; }
     }
     label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
     input, select, button {
@@ -69,10 +63,6 @@
       white-space: nowrap; width: auto; padding: 8px 14px;
     }
     button:hover { background: #1474ac; }
-    button.btn-sec {
-      background: #132238; border-color: var(--line); color: var(--muted);
-    }
-    button.btn-sec:hover { color: var(--text); background: #1b2f4d; }
 
     .status-line { margin-top: 8px; font-size: 12px; color: var(--muted); }
     .status-line.ok { color: var(--green); }
@@ -84,7 +74,7 @@
     .cfg-row input { flex: 1; min-width: 240px; }
 
     .stats {
-      display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 12px;
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 12px;
     }
     @media (max-width: 900px) { .stats { grid-template-columns: repeat(2, 1fr); } }
     .stat {
@@ -99,7 +89,7 @@
       margin-bottom: 8px; flex-wrap: wrap; gap: 6px;
     }
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 1100px; }
+    table { width: 100%; border-collapse: collapse; min-width: 1120px; }
     th, td {
       padding: 8px 8px; border-bottom: 1px solid var(--line);
       text-align: left; vertical-align: middle;
@@ -119,6 +109,7 @@
     .b-ok { background: rgba(34,197,94,.12); color: #4ade80; border-color: rgba(34,197,94,.35); }
     .b-warn { background: rgba(245,158,11,.12); color: #fbbf24; border-color: rgba(245,158,11,.35); }
     .b-err { background: rgba(239,68,68,.12); color: #f87171; border-color: rgba(239,68,68,.35); }
+    .b-cyan { background: rgba(56,189,248,.14); color: #38bdf8; border-color: rgba(56,189,248,.45); }
     .b-gray { background: rgba(100,116,139,.15); color: #cbd5e1; border-color: rgba(100,116,139,.35); }
 
     .detail-row td { background: #091525; padding: 10px 14px; }
@@ -139,12 +130,12 @@
 <div class="wrap">
   <div class="topbar">
     <div>
-      <div class="title">INDODAX RADAR <span>| IDD-RD V3.3</span></div>
-      <div class="subtitle">Data Integrity · Trade Coverage &amp; Snapshot Freshness · Manual Δ Filter · Closed 1H Candle Change · Separated Risk Scoring (0–100)</div>
+      <div class="title">INDODAX RADAR <span>| IDD-RD V3.2</span></div>
+      <div class="subtitle">Data Integrity · Trade Coverage &amp; Snapshot Freshness · Momentum Kuat</div>
     </div>
     <div class="pills">
       <div class="pill" id="scanPill">Scan: <b>—</b></div>
-      <div class="pill">Worker <b>5 menit</b></div>
+      <div class="pill">Interval <b>1 jam</b></div>
       <div class="pill">Baseline <b>07.00 WIB</b></div>
     </div>
   </div>
@@ -159,6 +150,7 @@
         <label for="statusFilter">Filter sinyal</label>
         <select id="statusFilter">
           <option value="ALL">Semua hasil</option>
+          <option value="MOMENTUM_KUAT">Momentum Kuat (Pump + Masih Dibeli)</option>
           <option value="ACCUMULATION">Quiet Accumulation</option>
           <option value="MOVING">Mulai Bergerak</option>
           <option value="PUMP_RISK">Risiko Pump</option>
@@ -193,10 +185,9 @@
   <div class="stats">
     <div class="stat"><div class="k">Total koin resmi</div><div class="v" id="stTotal">—</div></div>
     <div class="stat"><div class="k">Quiet accumulation</div><div class="v" id="stAcc">—</div></div>
-    <div class="stat"><div class="k">Mulai bergerak</div><div class="v" id="stMov">—</div></div>
+    <div class="stat"><div class="k">Momentum kuat</div><div class="v" id="stMom" style="color:var(--accent);">—</div></div>
     <div class="stat"><div class="k">Risiko pump / Distribusi</div><div class="v" id="stRisk">—</div></div>
     <div class="stat"><div class="k">Data tidak lengkap</div><div class="v" id="stIns">—</div></div>
-    <div class="stat"><div class="k">API error</div><div class="v" id="stApiErr">—</div></div>
   </div>
 
   <div class="card">
@@ -210,6 +201,8 @@
           <tr>
             <th>Koin</th>
             <th class="num">Harga IDR</th>
+            <th class="num">Δ 1J</th>
+            <th class="num">Δ 24J</th>
             <th class="num">Vol Trade 1J</th>
             <th class="num">Buy % 1J</th>
             <th class="num">Bid/Ask</th>
@@ -224,12 +217,12 @@
           </tr>
         </thead>
         <tbody id="tbody">
-          <tr><td colspan="13" class="empty">Belum ada data cloud.</td></tr>
+          <tr><td colspan="15" class="empty">Belum ada data cloud.</td></tr>
         </tbody>
       </table>
     </div>
     <div class="subtitle" style="margin-top:8px;">
-      Urutan prioritas pemindaian ditentukan backend berdasarkan volume 24J. Klik baris koin untuk melihat rincian komponen skor, <b>Raw Acc vs Persistence Bonus</b>, <b>Volume Source</b>, dan validitas data.
+      Klik baris koin untuk melihat rincian komponen skor, <b>Raw Acc vs Persistence Bonus</b>, <b>Vol Ratio 1J</b>, dan validitas data.
     </div>
   </div>
 </div>
@@ -248,20 +241,23 @@
     return (localStorage.getItem(STORAGE_KEY) || DEFAULT_API_URL).trim();
   }
 
-  function validApiUrl(value) {
-    try {
-      const u = new URL(value);
-      return u.protocol === 'https:' &&
-        u.hostname === 'script.google.com' &&
-        /^\/macros\/s\/[^/]+\/exec$/.test(u.pathname);
-    } catch { return false; }
+  function getVolRatio(r) {
+    const v24 = Number(r.volumeIdr);
+    const v1 = Number(r.vol1h);
+    if (!Number.isFinite(v24) || v24 <= 0 || !Number.isFinite(v1) || v1 < 0) return null;
+    return v1 / (v24 / 24);
   }
 
-
-  function escapeHtml(value) {
-    return String(value ?? '').replace(/[&<>"']/g, ch => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[ch]));
+  function isStrongMomentum(r) {
+    const pump = Number(r.pumpRiskScore || 0);
+    const buyPct = Number(r.buyPct);
+    const volRatio = getVolRatio(r);
+    return (
+      pump >= 50 &&
+      String(r.tradeCoverage || '').toUpperCase() === 'FULL_1H' &&
+      Number.isFinite(buyPct) && buyPct >= 65 &&
+      volRatio !== null && volRatio >= 1.5
+    );
   }
 
   function fmtIdr(v) {
@@ -303,10 +299,15 @@
     return `<span class="badge b-gray">${s}</span>`;
   }
 
-  function statusBadge(code, label) {
-    if (code === 'ACCUMULATION') return `<span class="badge b-ok">${escapeHtml(label)}</span>`;
-    if (code === 'MOVING') return `<span class="badge b-warn">${escapeHtml(label)}</span>`;
-    if (code === 'PUMP_RISK' || code === 'DISTRIBUTION') return `<span class="badge b-err">${escapeHtml(label)}</span>`;
+  function statusBadge(r) {
+    if (isStrongMomentum(r)) {
+      return '<span class="badge b-cyan">MOMENTUM KUAT</span>';
+    }
+    const code = r.statusCode;
+    const label = r.status;
+    if (code === 'ACCUMULATION') return `<span class="badge b-ok">${label}</span>`;
+    if (code === 'MOVING') return `<span class="badge b-warn">${label}</span>`;
+    if (code === 'PUMP_RISK' || code === 'DISTRIBUTION') return `<span class="badge b-err">${label}</span>`;
     return `<span class="badge b-gray">${label || '—'}</span>`;
   }
 
@@ -323,9 +324,10 @@
   function render() {
     const q = $('searchInput').value.trim().toLowerCase();
     const f = $('statusFilter').value;
+
     const rows = allResults.filter(r => {
       if (q && !String(r.pair || '').toLowerCase().includes(q)) return false;
-      if (f === 'ACCUMULATION') return r.statusCode === 'ACCUMULATION';
+      if (f === 'MOMENTUM_KUAT') return isStrongMomentum(r);
       if (f !== 'ALL' && r.statusCode !== f) return false;
       return true;
     });
@@ -333,7 +335,7 @@
     $('rowCount').textContent = `(${rows.length} tampil)`;
     const tb = $('tbody');
     if (!rows.length) {
-      tb.innerHTML = '<tr><td colspan="13" class="empty">Tidak ada koin yang cocok dengan filter.</td></tr>';
+      tb.innerHTML = '<tr><td colspan="15" class="empty">Tidak ada koin yang cocok dengan filter.</td></tr>';
       return;
     }
 
@@ -345,37 +347,40 @@
         ? Number(r.buyPct).toFixed(1) + '%' : '—';
 
       html += `
-        <tr class="data-row" data-pair="${escapeHtml(r.pair)}">
-          <td><b>${escapeHtml(r.pair)}</b></td>
+        <tr class="data-row" data-pair="${r.pair}">
+          <td><b>${r.pair}</b></td>
           <td class="num">${fmtIdr(r.price)}</td>
+          <td class="num">${fmtPct(r.change1h)}</td>
+          <td class="num">${fmtPct(r.change24h)}</td>
           <td class="num">${fmtCompactIdr(r.vol1h)}</td>
           <td class="num">${buyPct}</td>
           <td class="num">${ratio}</td>
-          <td>${coverageBadge(escapeHtml(r.tradeCoverage))}</td>
-          <td>${snapBadge(escapeHtml(r.snapshotFreshness))}</td>
-          <td><span class="muted">${escapeHtml(r.obStatus || '—')}</span></td>
+          <td>${coverageBadge(r.tradeCoverage)}</td>
+          <td>${snapBadge(r.snapshotFreshness)}</td>
+          <td><span class="muted">${r.obStatus || '—'}</span></td>
           <td>${r.persistenceCount > 0 ? r.persistenceCount + 'x' : '—'}</td>
           <td class="num"><b>${Number(r.accScore || 0)}</b></td>
           <td class="num">${Number(r.pumpRiskScore || 0)}</td>
           <td class="num">${Number(r.distScore || 0)}</td>
-          <td>${statusBadge(r.statusCode, r.status)}</td>
+          <td>${statusBadge(r)}</td>
         </tr>
       `;
 
       if (expandedPair === r.pair) {
         const b = r.breakdown || {};
+        const vr = getVolRatio(r);
         html += `
           <tr class="detail-row">
-            <td colspan="13">
+            <td colspan="15">
               <div class="detail-grid">
                 <div class="dbox"><div class="dk">Raw Acc / Persist Bonus</div><div class="dv">${Number(r.rawAccScore || 0)} + ${Number(r.persistenceBonus || 0)} = ${Number(r.accScore || 0)}</div></div>
                 <div class="dbox"><div class="dk">Buy / Vol / OB / Base</div><div class="dv">${b.buyPressure||0} / ${b.volumeAnomaly||0} / ${b.orderBook||0} / ${b.baselineBonus||0}</div></div>
-                <div class="dbox"><div class="dk">Trade Coverage / Count 1J</div><div class="dv">${escapeHtml(r.tradeCoverage || 'UNKNOWN')} (${r.tradeCount1h || 0} / raw ${r.rawTradeCount || 0})</div></div>
-                <div class="dbox"><div class="dk">Snapshot / Baseline</div><div class="dv">${escapeHtml(r.snapshotFreshness || 'MISSING')} / ${r.baselineValid ? 'VALID' : '—'}</div></div>
-                <div class="dbox"><div class="dk">Volume 24J (Source)</div><div class="dv">${fmtCompactIdr(r.volumeIdr)} (${escapeHtml(r.volumeSource || 'UNKNOWN')})</div></div>
-                <div class="dbox"><div class="dk">Validitas Harga (antar-scan / 24J)</div><div class="dv">${r.priceChange1hValid ? 'OK' : 'NULL'} / ${r.priceChange24hValid ? 'OK' : 'NULL'}</div></div>
+                <div class="dbox"><div class="dk">Vol Ratio 1J / Momentum</div><div class="dv">${vr !== null ? vr.toFixed(2) + 'x' : '—'} / ${isStrongMomentum(r) ? 'KUAT' : '—'}</div></div>
+                <div class="dbox"><div class="dk">Trade Coverage / Count 1J</div><div class="dv">${r.tradeCoverage || 'UNKNOWN'} (${r.tradeCount1h || 0} / raw ${r.rawTradeCount || 0})</div></div>
+                <div class="dbox"><div class="dk">Snapshot / Baseline</div><div class="dv">${r.snapshotFreshness || 'MISSING'} / ${r.baselineValid ? 'VALID' : '—'}</div></div>
+                <div class="dbox"><div class="dk">Volume 24J (Source)</div><div class="dv">${fmtCompactIdr(r.volumeIdr)} (${r.volumeSource || 'UNKNOWN'})</div></div>
+                <div class="dbox"><div class="dk">Validitas Harga (1J / 24J)</div><div class="dv">${r.priceChange1hValid ? 'OK' : 'NULL'} / ${r.priceChange24hValid ? 'OK' : 'NULL'}</div></div>
                 <div class="dbox"><div class="dk">Bid / Ask Depth (20 lapis)</div><div class="dv">${fmtCompactIdr(r.bidDepth)} / ${fmtCompactIdr(r.askDepth)}</div></div>
-                <div class="dbox"><div class="dk">Catatan Kualitas Data</div><div class="dv">${escapeHtml(r.dataQuality || '—')}</div></div>
               </div>
             </td>
           </tr>
@@ -393,85 +398,54 @@
     });
   }
 
-  let loadInProgress = false;
-  let lastLoadAt = 0;
-
   async function loadDashboard() {
-    if (loadInProgress) return;
     const base = getApiUrl();
     if (!base) {
       $('connStatus').className = 'status-line err';
       $('connStatus').textContent = 'URL Web App belum diisi. Klik "Pengaturan koneksi cloud" lalu tempel URL /exec.';
       return;
     }
-    if (!validApiUrl(base)) {
-      $('connStatus').className = 'status-line err';
-      $('connStatus').textContent = 'URL tidak valid. Gunakan URL Web App Google Apps Script yang berakhiran /exec.';
-      return;
-    }
-
     const url = base + (base.includes('?') ? '&' : '?') + 'action=dashboard';
     $('connStatus').className = 'status-line';
     $('connStatus').textContent = 'Menghubungkan ke cloud...';
-    loadInProgress = true;
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15000);
 
     try {
-      const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
-      const body = await res.text();
-      let data;
-      try { data = JSON.parse(body); }
-      catch { throw new Error('Respons cloud bukan JSON yang valid (HTTP ' + res.status + ').'); }
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      if (!data || data.ok !== true) throw new Error(data?.error || 'Respons cloud tidak valid');
+      const res = await fetch(url, { cache: 'no-store' });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Respons cloud tidak valid');
 
       allResults = Array.isArray(data.results) ? data.results : [];
       const st = data.stats || {};
+      const momCount = allResults.filter(isStrongMomentum).length;
+
       $('stTotal').textContent = st.totalCoins ?? 0;
       $('stAcc').textContent = st.quietAccumulation ?? 0;
-      $('stMov').textContent = st.moving ?? 0;
+      $('stMom').textContent = momCount;
       $('stRisk').textContent = (st.pumpRisk || 0) + ' / ' + (st.distribution || 0);
       $('stIns').textContent = st.insufficient ?? 0;
-      $('stApiErr').textContent = st.apiErrors ?? 0;
 
-      const scanStatus = String(data.scanStatus || 'IDLE').toUpperCase().replace(/[^A-Z_]/g, '');
+      const scanStatus = String(data.scanStatus || 'IDLE').toUpperCase();
       const pill = $('scanPill');
-      pill.className = 'pill ' + (scanStatus === 'RUNNING' ? 'running' :
-        (scanStatus === 'COMPLETED' ? 'completed' : (scanStatus.includes('ERROR') || scanStatus === 'FAILED' ? 'err' : '')));
-      pill.textContent = 'Scan: ';
-      const strong = document.createElement('b');
-      strong.textContent = scanStatus || 'UNKNOWN';
-      pill.appendChild(strong);
+      pill.className = 'pill ' + (scanStatus === 'RUNNING' ? 'running' : (scanStatus === 'COMPLETED' ? 'completed' : ''));
+      pill.innerHTML = `Scan: <b>${scanStatus}</b>`;
 
       $('lastUpdate').textContent = 'Update terakhir: ' + fmtTime(data.generatedAt);
       $('connStatus').className = 'status-line ok';
-      $('connStatus').textContent = `Terhubung (${escapeHtml(data.version || 'V3.2')}). Baseline: ${fmtTime(data.baselineAt)}. Scan berikutnya: ${fmtTime(data.nextScanAt)}.`;
-      lastLoadAt = Date.now();
+      $('connStatus').textContent = `Terhubung (${data.version || 'V3.2'}). Baseline: ${fmtTime(data.baselineAt)}. Scan berikutnya: ${fmtTime(data.nextScanAt)}.`;
+
       render();
     } catch (err) {
       $('connStatus').className = 'status-line err';
-      $('connStatus').textContent = (err.name === 'AbortError')
-        ? 'Koneksi timeout setelah 15 detik. Data terakhir tetap ditampilkan.'
-        : 'Gagal memuat data cloud: ' + err.message + '. Data terakhir tetap ditampilkan.';
-    } finally {
-      clearTimeout(timeoutId);
-      loadInProgress = false;
+      $('connStatus').textContent = 'Gagal memuat data cloud: ' + err.message;
     }
   }
 
   $('searchInput').addEventListener('input', render);
   $('statusFilter').addEventListener('change', render);
-  render();
-
   $('reloadBtn').addEventListener('click', loadDashboard);
   $('saveUrlBtn').addEventListener('click', () => {
     const val = $('apiUrlInput').value.trim();
-    if (!validApiUrl(val)) {
-      $('connStatus').className = 'status-line err';
-      $('connStatus').textContent = 'URL tidak valid. Tempel URL Web App Apps Script lengkap yang berakhiran /exec.';
-      return;
-    }
+    if (!val) return;
     localStorage.setItem(STORAGE_KEY, val);
     loadDashboard();
   });
@@ -481,7 +455,6 @@
     if (sec > 0) refreshTimer = setInterval(loadDashboard, sec * 1000);
   });
 
-  loadRange();
   $('apiUrlInput').value = getApiUrl();
   loadDashboard();
 </script>
