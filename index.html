@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>INDODAX RADAR | IDD-RD V3.2</title>
+  <title>INDODAX RADAR | IDD-RD V3.3</title>
   <style>
     :root {
       --bg: #07101c;
@@ -130,7 +130,7 @@
 <div class="wrap">
   <div class="topbar">
     <div>
-      <div class="title">INDODAX RADAR <span>| IDD-RD V3.2</span></div>
+      <div class="title">INDODAX RADAR <span>| IDD-RD V3.3</span></div>
       <div class="subtitle">Data Integrity · Trade Coverage &amp; Snapshot Freshness · Momentum Kuat</div>
     </div>
     <div class="pills">
@@ -150,8 +150,9 @@
         <label for="statusFilter">Filter sinyal</label>
         <select id="statusFilter">
           <option value="ALL">Semua hasil</option>
-          <option value="MOMENTUM_KUAT">Momentum Kuat (Pump + Masih Dibeli)</option>
+          <option value="STRONG_MOMENTUM">Momentum Kuat (Pump + Masih Dibeli)</option>
           <option value="ACCUMULATION">Quiet Accumulation</option>
+          <option value="ACCUMULATION_WATCH">Watch Akumulasi</option>
           <option value="MOVING">Mulai Bergerak</option>
           <option value="PUMP_RISK">Risiko Pump</option>
           <option value="DISTRIBUTION">Distribusi</option>
@@ -234,11 +235,17 @@
   let allResults = [];
   let expandedPair = null;
   let refreshTimer = null;
+  let requestInFlight = false;
 
   const $ = id => document.getElementById(id);
 
   function getApiUrl() {
     return (localStorage.getItem(STORAGE_KEY) || DEFAULT_API_URL).trim();
+  }
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[ch]);
   }
 
   function getVolRatio(r) {
@@ -249,6 +256,8 @@
   }
 
   function isStrongMomentum(r) {
+    // Sinkron dengan statusCode backend V3.3
+    if (r.statusCode === 'STRONG_MOMENTUM') return true;
     const pump = Number(r.pumpRiskScore || 0);
     const buyPct = Number(r.buyPct);
     const volRatio = getVolRatio(r);
@@ -289,14 +298,14 @@
     if (c === 'FULL_1H') return '<span class="badge b-ok">FULL_1H</span>';
     if (c === 'TRUNCATED') return '<span class="badge b-warn">TRUNCATED</span>';
     if (c === 'EMPTY') return '<span class="badge b-err">EMPTY</span>';
-    return `<span class="badge b-gray">${c}</span>`;
+    return `<span class="badge b-gray">${escapeHtml(c)}</span>`;
   }
 
   function snapBadge(snap) {
     const s = String(snap || 'MISSING').toUpperCase();
     if (s === 'FRESH') return '<span class="badge b-ok">FRESH</span>';
     if (s === 'STALE') return '<span class="badge b-warn">STALE</span>';
-    return `<span class="badge b-gray">${s}</span>`;
+    return `<span class="badge b-gray">${escapeHtml(s)}</span>`;
   }
 
   function statusBadge(r) {
@@ -305,10 +314,11 @@
     }
     const code = r.statusCode;
     const label = r.status;
-    if (code === 'ACCUMULATION') return `<span class="badge b-ok">${label}</span>`;
-    if (code === 'MOVING') return `<span class="badge b-warn">${label}</span>`;
-    if (code === 'PUMP_RISK' || code === 'DISTRIBUTION') return `<span class="badge b-err">${label}</span>`;
-    return `<span class="badge b-gray">${label || '—'}</span>`;
+    if (code === 'ACCUMULATION_WATCH') return `<span class="badge b-warn">${escapeHtml(label)}</span>`;
+    if (code === 'ACCUMULATION') return `<span class="badge b-ok">${escapeHtml(label)}</span>`;
+    if (code === 'MOVING') return `<span class="badge b-warn">${escapeHtml(label)}</span>`;
+    if (code === 'PUMP_RISK' || code === 'DISTRIBUTION') return `<span class="badge b-err">${escapeHtml(label)}</span>`;
+    return `<span class="badge b-gray">${escapeHtml(label || '—')}</span>`;
   }
 
   function fmtTime(iso) {
@@ -327,7 +337,7 @@
 
     const rows = allResults.filter(r => {
       if (q && !String(r.pair || '').toLowerCase().includes(q)) return false;
-      if (f === 'MOMENTUM_KUAT') return isStrongMomentum(r);
+      if (f === 'STRONG_MOMENTUM' || f === 'MOMENTUM_KUAT') return isStrongMomentum(r);
       if (f !== 'ALL' && r.statusCode !== f) return false;
       return true;
     });
@@ -347,8 +357,8 @@
         ? Number(r.buyPct).toFixed(1) + '%' : '—';
 
       html += `
-        <tr class="data-row" data-pair="${r.pair}">
-          <td><b>${r.pair}</b></td>
+        <tr class="data-row" data-pair="${escapeHtml(r.pair)}">
+          <td><b>${escapeHtml(r.pair)}</b></td>
           <td class="num">${fmtIdr(r.price)}</td>
           <td class="num">${fmtPct(r.change1h)}</td>
           <td class="num">${fmtPct(r.change24h)}</td>
@@ -357,7 +367,7 @@
           <td class="num">${ratio}</td>
           <td>${coverageBadge(r.tradeCoverage)}</td>
           <td>${snapBadge(r.snapshotFreshness)}</td>
-          <td><span class="muted">${r.obStatus || '—'}</span></td>
+          <td><span class="muted">${escapeHtml(r.obStatus || '—')}</span></td>
           <td>${r.persistenceCount > 0 ? r.persistenceCount + 'x' : '—'}</td>
           <td class="num"><b>${Number(r.accScore || 0)}</b></td>
           <td class="num">${Number(r.pumpRiskScore || 0)}</td>
@@ -376,9 +386,9 @@
                 <div class="dbox"><div class="dk">Raw Acc / Persist Bonus</div><div class="dv">${Number(r.rawAccScore || 0)} + ${Number(r.persistenceBonus || 0)} = ${Number(r.accScore || 0)}</div></div>
                 <div class="dbox"><div class="dk">Buy / Vol / OB / Base</div><div class="dv">${b.buyPressure||0} / ${b.volumeAnomaly||0} / ${b.orderBook||0} / ${b.baselineBonus||0}</div></div>
                 <div class="dbox"><div class="dk">Vol Ratio 1J / Momentum</div><div class="dv">${vr !== null ? vr.toFixed(2) + 'x' : '—'} / ${isStrongMomentum(r) ? 'KUAT' : '—'}</div></div>
-                <div class="dbox"><div class="dk">Trade Coverage / Count 1J</div><div class="dv">${r.tradeCoverage || 'UNKNOWN'} (${r.tradeCount1h || 0} / raw ${r.rawTradeCount || 0})</div></div>
-                <div class="dbox"><div class="dk">Snapshot / Baseline</div><div class="dv">${r.snapshotFreshness || 'MISSING'} / ${r.baselineValid ? 'VALID' : '—'}</div></div>
-                <div class="dbox"><div class="dk">Volume 24J (Source)</div><div class="dv">${fmtCompactIdr(r.volumeIdr)} (${r.volumeSource || 'UNKNOWN'})</div></div>
+                <div class="dbox"><div class="dk">Trade Coverage / Count 1J</div><div class="dv">${escapeHtml(r.tradeCoverage || 'UNKNOWN')} (${r.tradeCount1h || 0} / raw ${r.rawTradeCount || 0})</div></div>
+                <div class="dbox"><div class="dk">Snapshot / Baseline</div><div class="dv">${escapeHtml(r.snapshotFreshness || 'MISSING')} / ${r.baselineValid ? 'VALID' : '—'}</div></div>
+                <div class="dbox"><div class="dk">Volume 24J (Source)</div><div class="dv">${fmtCompactIdr(r.volumeIdr)} (${escapeHtml(r.volumeSource || 'UNKNOWN')})</div></div>
                 <div class="dbox"><div class="dk">Validitas Harga (1J / 24J)</div><div class="dv">${r.priceChange1hValid ? 'OK' : 'NULL'} / ${r.priceChange24hValid ? 'OK' : 'NULL'}</div></div>
                 <div class="dbox"><div class="dk">Bid / Ask Depth (20 lapis)</div><div class="dv">${fmtCompactIdr(r.bidDepth)} / ${fmtCompactIdr(r.askDepth)}</div></div>
               </div>
@@ -399,6 +409,7 @@
   }
 
   async function loadDashboard() {
+    if (requestInFlight) return;
     const base = getApiUrl();
     if (!base) {
       $('connStatus').className = 'status-line err';
@@ -409,16 +420,22 @@
     $('connStatus').className = 'status-line';
     $('connStatus').textContent = 'Menghubungkan ke cloud...';
 
+    requestInFlight = true;
     try {
-      const res = await fetch(url, { cache: 'no-store' });
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20000);
+      const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
+      clearTimeout(timeout);
       const data = await res.json();
       if (!data.ok) throw new Error(data.error || 'Respons cloud tidak valid');
 
       allResults = Array.isArray(data.results) ? data.results : [];
       const st = data.stats || {};
-      const momCount = allResults.filter(isStrongMomentum).length;
+      const momCount = (st.strongMomentum !== undefined)
+        ? st.strongMomentum
+        : allResults.filter(isStrongMomentum).length;
 
-      $('stTotal').textContent = st.totalCoins ?? 0;
+      $('stTotal').textContent = st.totalCoins ?? allResults.length;
       $('stAcc').textContent = st.quietAccumulation ?? 0;
       $('stMom').textContent = momCount;
       $('stRisk').textContent = (st.pumpRisk || 0) + ' / ' + (st.distribution || 0);
@@ -427,16 +444,18 @@
       const scanStatus = String(data.scanStatus || 'IDLE').toUpperCase();
       const pill = $('scanPill');
       pill.className = 'pill ' + (scanStatus === 'RUNNING' ? 'running' : (scanStatus === 'COMPLETED' ? 'completed' : ''));
-      pill.innerHTML = `Scan: <b>${scanStatus}</b>`;
+      pill.innerHTML = `Scan: <b>${escapeHtml(scanStatus)}</b>`;
 
       $('lastUpdate').textContent = 'Update terakhir: ' + fmtTime(data.generatedAt);
       $('connStatus').className = 'status-line ok';
-      $('connStatus').textContent = `Terhubung (${data.version || 'V3.2'}). Baseline: ${fmtTime(data.baselineAt)}. Scan berikutnya: ${fmtTime(data.nextScanAt)}.`;
+      $('connStatus').textContent = `Terhubung (${data.version || 'V3.3'}). Baseline: ${fmtTime(data.baselineAt)}. Scan berikutnya: ${fmtTime(data.nextScanAt)}.`;
 
       render();
     } catch (err) {
       $('connStatus').className = 'status-line err';
-      $('connStatus').textContent = 'Gagal memuat data cloud: ' + err.message;
+      $('connStatus').textContent = 'Gagal memuat data cloud: ' + err.message + (allResults.length ? ' · Menampilkan data terakhir yang berhasil dimuat.' : '');
+    } finally {
+      requestInFlight = false;
     }
   }
 
@@ -446,7 +465,13 @@
   $('saveUrlBtn').addEventListener('click', () => {
     const val = $('apiUrlInput').value.trim();
     if (!val) return;
-    localStorage.setItem(STORAGE_KEY, val);
+    let parsed;
+    try { parsed = new URL(val); } catch { alert('URL tidak valid.'); return; }
+    if (parsed.protocol !== 'https:' || !/script\.google\.com$/.test(parsed.hostname) || !parsed.pathname.endsWith('/exec')) {
+      alert('Gunakan URL HTTPS Google Apps Script Web App yang berakhiran /exec.');
+      return;
+    }
+    localStorage.setItem(STORAGE_KEY, parsed.href);
     loadDashboard();
   });
   $('autoRefresh').addEventListener('change', () => {
