@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>INDODAX RADAR | IDD-RD V3.2</title>
+  <title>INDODAX RADAR | IDD-RD V3.9</title>
   <style>
     :root {
       --bg: #07101c;
@@ -130,7 +130,7 @@
 <div class="wrap">
   <div class="topbar">
     <div>
-      <div class="title">INDODAX RADAR <span>| IDD-RD V3.2</span></div>
+      <div class="title">INDODAX RADAR <span>| IDD-RD V3.9</span></div>
       <div class="subtitle">Data Integrity · PUMP RADAR &amp; BUY Terpisah · Trade Coverage &amp; Snapshot Freshness</div>
     </div>
     <div class="pills">
@@ -258,8 +258,8 @@
     const code = String(r.statusCode || '').toUpperCase();
     switch (filter) {
       case 'PUMP_RADAR':
-        // Disiapkan untuk status independen yang akan dikirim backend V3.9.
-        return code === 'PUMP_RADAR';
+        // PUMP RADAR punya field sendiri; tidak menimpa status BUY.
+        return String(r.pumpRadarCode || '').toUpperCase() === 'PUMP_RADAR';
       case 'EARLY_BUY':
         return code === 'MOVING';
       case 'BUY':
@@ -323,11 +323,14 @@
   function statusBadge(r) {
     const code = String(r.statusCode || '').toUpperCase();
     const label = r.status;
-    if (code === 'PUMP_RADAR') return '<span class="badge b-cyan">PUMP RADAR</span>';
-    if (code === 'STRONG_MOMENTUM') return '<span class="badge b-ok">BUY</span>';
-    if (code === 'MOVING') return '<span class="badge b-warn">EARLY BUY</span>';
-    if (code === 'PUMP_RISK' || code === 'DISTRIBUTION' || code === 'ASK_HEAVY' || code === 'ACTIVE_V2_BEAR') return `<span class="badge b-err">${label || 'SELL WARNING'}</span>`;
-    return `<span class="badge b-gray">${label || '—'}</span>`;
+    const pumpBadge = String(r.pumpRadarCode || '').toUpperCase() === 'PUMP_RADAR'
+      ? '<span class="badge b-cyan">PUMP RADAR</span> ' : '';
+    let mainBadge = '';
+    if (code === 'STRONG_MOMENTUM') mainBadge = '<span class="badge b-ok">BUY</span>';
+    else if (code === 'MOVING') mainBadge = '<span class="badge b-warn">EARLY BUY</span>';
+    else if (code === 'PUMP_RISK' || code === 'DISTRIBUTION' || code === 'ASK_HEAVY' || code === 'ACTIVE_V2_BEAR') mainBadge = `<span class="badge b-err">${label || 'SELL WARNING'}</span>`;
+    else mainBadge = `<span class="badge b-gray">${label || '—'}</span>`;
+    return pumpBadge + mainBadge;
   }
 
   function fmtTime(iso) {
@@ -354,7 +357,7 @@
     const tb = $('tbody');
     if (!rows.length) {
       const emptyMessage = f === 'PUMP_RADAR'
-        ? 'Belum ada status PUMP_RADAR dari backend. Filter ini menunggu mesin PUMP RADAR independen pada backend V3.9.'
+        ? 'Belum ada koin yang memenuhi syarat PUMP RADAR pada scan terakhir.'
         : 'Tidak ada koin yang cocok dengan filter.';
       tb.innerHTML = `<tr><td colspan="15" class="empty">${emptyMessage}</td></tr>`;
       return;
@@ -397,6 +400,7 @@
                 <div class="dbox"><div class="dk">Raw Acc / Persist Bonus</div><div class="dv">${Number(r.rawAccScore || 0)} + ${Number(r.persistenceBonus || 0)} = ${Number(r.accScore || 0)}</div></div>
                 <div class="dbox"><div class="dk">Buy / Vol / OB / Base</div><div class="dv">${b.buyPressure||0} / ${b.volumeAnomaly||0} / ${b.orderBook||0} / ${b.baselineBonus||0}</div></div>
                 <div class="dbox"><div class="dk">Vol Ratio 1J / BUY Status</div><div class="dv">${vr !== null ? vr.toFixed(2) + 'x' : '—'} / ${isStrongMomentum(r) ? 'BUY' : '—'}</div></div>
+                <div class="dbox"><div class="dk">PUMP RADAR Score</div><div class="dv">${Number(r.pumpRadarScore || 0)} / ${r.pumpRadarCode === 'PUMP_RADAR' ? 'PUMP RADAR' : '—'}</div></div>
                 <div class="dbox"><div class="dk">Trade Coverage / Count 1J</div><div class="dv">${r.tradeCoverage || 'UNKNOWN'} (${r.tradeCount1h || 0} / raw ${r.rawTradeCount || 0})</div></div>
                 <div class="dbox"><div class="dk">Snapshot / Baseline</div><div class="dv">${r.snapshotFreshness || 'MISSING'} / ${r.baselineValid ? 'VALID' : '—'}</div></div>
                 <div class="dbox"><div class="dk">Volume 24J (Source)</div><div class="dv">${fmtCompactIdr(r.volumeIdr)} (${r.volumeSource || 'UNKNOWN'})</div></div>
