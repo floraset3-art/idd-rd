@@ -131,7 +131,7 @@
   <div class="topbar">
     <div>
       <div class="title">INDODAX RADAR <span>| IDD-RD V3.2</span></div>
-      <div class="subtitle">Data Integrity · Trade Coverage &amp; Snapshot Freshness · Momentum Kuat</div>
+      <div class="subtitle">Data Integrity · PUMP RADAR &amp; BUY Terpisah · Trade Coverage &amp; Snapshot Freshness</div>
     </div>
     <div class="pills">
       <div class="pill" id="scanPill">Scan: <b>—</b></div>
@@ -150,11 +150,11 @@
         <label for="statusFilter">Filter sinyal</label>
         <select id="statusFilter">
           <option value="ALL">Semua hasil</option>
-          <option value="STRONG_MOMENTUM">Momentum Kuat (Pump + Masih Dibeli)</option>
-          <option value="ACCUMULATION">Quiet Accumulation</option>
-          <option value="MOVING">Mulai Bergerak</option>
-          <option value="PUMP_RISK">Risiko Pump</option>
-          <option value="DISTRIBUTION">Distribusi</option>
+          <option value="PUMP_RADAR">PUMP RADAR · Potensi lonjakan</option>
+          <option value="EARLY_BUY">EARLY BUY · Momentum awal</option>
+          <option value="BUY">BUY · Momentum terkonfirmasi</option>
+          <option value="WATCH">WATCH · Pantau kandidat</option>
+          <option value="SELL_WARNING">SELL WARNING · Tekanan jual / risiko</option>
           <option value="INSUFFICIENT">Data Tidak Lengkap</option>
         </select>
       </div>
@@ -248,18 +248,37 @@
     return v1 / (v24 / 24);
   }
 
+  // BUY hanya mengikuti status BUY dari backend. Jangan menyamakan Pump Risk
+  // (risiko setelah harga melonjak) dengan sinyal BUY atau PUMP RADAR.
   function isStrongMomentum(r) {
-    // Sinkron dengan statusCode backend V3.2
-    if (r.statusCode === 'STRONG_MOMENTUM') return true;
-    const pump = Number(r.pumpRiskScore || 0);
-    const buyPct = Number(r.buyPct);
-    const volRatio = getVolRatio(r);
-    return (
-      pump >= 50 &&
-      String(r.tradeCoverage || '').toUpperCase() === 'FULL_1H' &&
-      Number.isFinite(buyPct) && buyPct >= 65 &&
-      volRatio !== null && volRatio >= 1.5
-    );
+    return String(r.statusCode || '').toUpperCase() === 'STRONG_MOMENTUM';
+  }
+
+  function matchesSignalFilter(r, filter) {
+    const code = String(r.statusCode || '').toUpperCase();
+    switch (filter) {
+      case 'PUMP_RADAR':
+        // Disiapkan untuk status independen yang akan dikirim backend V3.9.
+        return code === 'PUMP_RADAR';
+      case 'EARLY_BUY':
+        return code === 'MOVING';
+      case 'BUY':
+        return code === 'STRONG_MOMENTUM';
+      case 'WATCH':
+        return [
+          'ACCUMULATION', 'QUIET_WATCH', 'LOW_ACTIVITY', 'NEUTRAL',
+          'ACTIVE_V2_NEUTRAL', 'ACTIVE_V2_ACC', 'ACTIVE_V2_BULL'
+        ].includes(code);
+      case 'SELL_WARNING':
+        return [
+          'PUMP_RISK', 'DISTRIBUTION', 'ASK_HEAVY', 'ACTIVE_V2_BEAR'
+        ].includes(code);
+      case 'INSUFFICIENT':
+        return ['INSUFFICIENT', 'NO_TRADE', 'EMPTY'].includes(code);
+      case 'ALL':
+      default:
+        return true;
+    }
   }
 
   function fmtIdr(v) {
@@ -302,14 +321,12 @@
   }
 
   function statusBadge(r) {
-    if (isStrongMomentum(r)) {
-      return '<span class="badge b-cyan">MOMENTUM KUAT</span>';
-    }
-    const code = r.statusCode;
+    const code = String(r.statusCode || '').toUpperCase();
     const label = r.status;
-    if (code === 'ACCUMULATION') return `<span class="badge b-ok">${label}</span>`;
-    if (code === 'MOVING') return `<span class="badge b-warn">${label}</span>`;
-    if (code === 'PUMP_RISK' || code === 'DISTRIBUTION') return `<span class="badge b-err">${label}</span>`;
+    if (code === 'PUMP_RADAR') return '<span class="badge b-cyan">PUMP RADAR</span>';
+    if (code === 'STRONG_MOMENTUM') return '<span class="badge b-ok">BUY</span>';
+    if (code === 'MOVING') return '<span class="badge b-warn">EARLY BUY</span>';
+    if (code === 'PUMP_RISK' || code === 'DISTRIBUTION' || code === 'ASK_HEAVY' || code === 'ACTIVE_V2_BEAR') return `<span class="badge b-err">${label || 'SELL WARNING'}</span>`;
     return `<span class="badge b-gray">${label || '—'}</span>`;
   }
 
@@ -329,15 +346,17 @@
 
     const rows = allResults.filter(r => {
       if (q && !String(r.pair || '').toLowerCase().includes(q)) return false;
-      if (f === 'STRONG_MOMENTUM' || f === 'MOMENTUM_KUAT') return isStrongMomentum(r);
-      if (f !== 'ALL' && r.statusCode !== f) return false;
+      if (!matchesSignalFilter(r, f)) return false;
       return true;
     });
 
     $('rowCount').textContent = `(${rows.length} tampil)`;
     const tb = $('tbody');
     if (!rows.length) {
-      tb.innerHTML = '<tr><td colspan="15" class="empty">Tidak ada koin yang cocok dengan filter.</td></tr>';
+      const emptyMessage = f === 'PUMP_RADAR'
+        ? 'Belum ada status PUMP_RADAR dari backend. Filter ini menunggu mesin PUMP RADAR independen pada backend V3.9.'
+        : 'Tidak ada koin yang cocok dengan filter.';
+      tb.innerHTML = `<tr><td colspan="15" class="empty">${emptyMessage}</td></tr>`;
       return;
     }
 
@@ -377,7 +396,7 @@
               <div class="detail-grid">
                 <div class="dbox"><div class="dk">Raw Acc / Persist Bonus</div><div class="dv">${Number(r.rawAccScore || 0)} + ${Number(r.persistenceBonus || 0)} = ${Number(r.accScore || 0)}</div></div>
                 <div class="dbox"><div class="dk">Buy / Vol / OB / Base</div><div class="dv">${b.buyPressure||0} / ${b.volumeAnomaly||0} / ${b.orderBook||0} / ${b.baselineBonus||0}</div></div>
-                <div class="dbox"><div class="dk">Vol Ratio 1J / Momentum</div><div class="dv">${vr !== null ? vr.toFixed(2) + 'x' : '—'} / ${isStrongMomentum(r) ? 'KUAT' : '—'}</div></div>
+                <div class="dbox"><div class="dk">Vol Ratio 1J / BUY Status</div><div class="dv">${vr !== null ? vr.toFixed(2) + 'x' : '—'} / ${isStrongMomentum(r) ? 'BUY' : '—'}</div></div>
                 <div class="dbox"><div class="dk">Trade Coverage / Count 1J</div><div class="dv">${r.tradeCoverage || 'UNKNOWN'} (${r.tradeCount1h || 0} / raw ${r.rawTradeCount || 0})</div></div>
                 <div class="dbox"><div class="dk">Snapshot / Baseline</div><div class="dv">${r.snapshotFreshness || 'MISSING'} / ${r.baselineValid ? 'VALID' : '—'}</div></div>
                 <div class="dbox"><div class="dk">Volume 24J (Source)</div><div class="dv">${fmtCompactIdr(r.volumeIdr)} (${r.volumeSource || 'UNKNOWN'})</div></div>
