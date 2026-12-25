@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>INDODAX RADAR | IDD-RD V3.9</title>
+  <title>INDODAX RADAR | IDD-RD V4.0</title>
   <style>
     :root {
       --bg: #07101c;
@@ -131,7 +131,7 @@
   <div class="topbar">
     <div>
       <div class="title">INDODAX RADAR <span>| IDD-RD V3.9</span></div>
-      <div class="subtitle">Data Integrity · PUMP RADAR &amp; BUY Terpisah · Trade Coverage &amp; Snapshot Freshness</div>
+      <div class="subtitle">Data Integrity · Independent Pump Radar · Activity Classification V4.0</div>
     </div>
     <div class="pills">
       <div class="pill" id="scanPill">Scan: <b>—</b></div>
@@ -151,6 +151,7 @@
         <select id="statusFilter">
           <option value="ALL">Semua hasil</option>
           <option value="PUMP_RADAR">PUMP RADAR · Potensi lonjakan</option>
+          <option value="LOW_ACTIVITY">LOW ACTIVITY · Aktivitas rendah</option>
           <option value="EARLY_BUY">EARLY BUY · Momentum awal</option>
           <option value="BUY">BUY · Momentum terkonfirmasi</option>
           <option value="WATCH">WATCH · Pantau kandidat</option>
@@ -258,8 +259,10 @@
     const code = String(r.statusCode || '').toUpperCase();
     switch (filter) {
       case 'PUMP_RADAR':
-        // PUMP RADAR punya field sendiri; tidak menimpa status BUY.
+        // PUMP RADAR punya field sendiri; tidak menimpa status utama.
         return String(r.pumpRadarCode || '').toUpperCase() === 'PUMP_RADAR';
+      case 'LOW_ACTIVITY':
+        return code === 'LOW_ACTIVITY';
       case 'EARLY_BUY':
         return code === 'MOVING';
       case 'BUY':
@@ -279,6 +282,10 @@
       default:
         return true;
     }
+  }
+
+  function escapeHtml(v) {
+    return String(v == null ? '' : v).replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
   }
 
   function fmtIdr(v) {
@@ -328,8 +335,10 @@
     let mainBadge = '';
     if (code === 'STRONG_MOMENTUM') mainBadge = '<span class="badge b-ok">BUY</span>';
     else if (code === 'MOVING') mainBadge = '<span class="badge b-warn">EARLY BUY</span>';
-    else if (code === 'PUMP_RISK' || code === 'DISTRIBUTION' || code === 'ASK_HEAVY' || code === 'ACTIVE_V2_BEAR') mainBadge = `<span class="badge b-err">${label || 'SELL WARNING'}</span>`;
-    else mainBadge = `<span class="badge b-gray">${label || '—'}</span>`;
+    else if (code === 'LOW_ACTIVITY') mainBadge = `<span class="badge b-gray">LOW ACTIVITY</span><span class="muted">${escapeHtml(String(label || '').replace(/^LOW ACTIVITY · /, ''))}</span>`;
+    else if (code === 'ACTIVE_V2_NEUTRAL') mainBadge = `<span class="badge b-warn">ACTIVE WATCH</span><span class="muted">${escapeHtml(label || '')}</span>`;
+    else if (code === 'PUMP_RISK' || code === 'DISTRIBUTION' || code === 'ASK_HEAVY' || code === 'ACTIVE_V2_BEAR') mainBadge = `<span class="badge b-err">${escapeHtml(label || 'SELL WARNING')}</span>`;
+    else mainBadge = `<span class="badge b-gray">${escapeHtml(label || '—')}</span>`;
     return pumpBadge + mainBadge;
   }
 
@@ -371,8 +380,8 @@
         ? Number(r.buyPct).toFixed(1) + '%' : '—';
 
       html += `
-        <tr class="data-row" data-pair="${r.pair}">
-          <td><b>${r.pair}</b></td>
+        <tr class="data-row" data-pair="${escapeHtml(r.pair)}">
+          <td><b>${escapeHtml(r.pair)}</b></td>
           <td class="num">${fmtIdr(r.price)}</td>
           <td class="num">${fmtPct(r.change1h)}</td>
           <td class="num">${fmtPct(r.change24h)}</td>
@@ -381,7 +390,7 @@
           <td class="num">${ratio}</td>
           <td>${coverageBadge(r.tradeCoverage)}</td>
           <td>${snapBadge(r.snapshotFreshness)}</td>
-          <td><span class="muted">${r.obStatus || '—'}</span></td>
+          <td><span class="muted">${escapeHtml(r.obStatus || '—')}</span></td>
           <td>${r.persistenceCount > 0 ? r.persistenceCount + 'x' : '—'}</td>
           <td class="num"><b>${Number(r.accScore || 0)}</b></td>
           <td class="num">${Number(r.pumpRiskScore || 0)}</td>
@@ -401,9 +410,9 @@
                 <div class="dbox"><div class="dk">Buy / Vol / OB / Base</div><div class="dv">${b.buyPressure||0} / ${b.volumeAnomaly||0} / ${b.orderBook||0} / ${b.baselineBonus||0}</div></div>
                 <div class="dbox"><div class="dk">Vol Ratio 1J / BUY Status</div><div class="dv">${vr !== null ? vr.toFixed(2) + 'x' : '—'} / ${isStrongMomentum(r) ? 'BUY' : '—'}</div></div>
                 <div class="dbox"><div class="dk">PUMP RADAR Score</div><div class="dv">${Number(r.pumpRadarScore || 0)} / ${r.pumpRadarCode === 'PUMP_RADAR' ? 'PUMP RADAR' : '—'}</div></div>
-                <div class="dbox"><div class="dk">Trade Coverage / Count 1J</div><div class="dv">${r.tradeCoverage || 'UNKNOWN'} (${r.tradeCount1h || 0} / raw ${r.rawTradeCount || 0})</div></div>
-                <div class="dbox"><div class="dk">Snapshot / Baseline</div><div class="dv">${r.snapshotFreshness || 'MISSING'} / ${r.baselineValid ? 'VALID' : '—'}</div></div>
-                <div class="dbox"><div class="dk">Volume 24J (Source)</div><div class="dv">${fmtCompactIdr(r.volumeIdr)} (${r.volumeSource || 'UNKNOWN'})</div></div>
+                <div class="dbox"><div class="dk">Trade Coverage / Count 1J</div><div class="dv">${escapeHtml(r.tradeCoverage || 'UNKNOWN')} (${r.tradeCount1h || 0} / raw ${r.rawTradeCount || 0})</div></div>
+                <div class="dbox"><div class="dk">Snapshot / Baseline</div><div class="dv">${escapeHtml(r.snapshotFreshness || 'MISSING')} / ${r.baselineValid ? 'VALID' : '—'}</div></div>
+                <div class="dbox"><div class="dk">Volume 24J (Source)</div><div class="dv">${fmtCompactIdr(r.volumeIdr)} (${escapeHtml(r.volumeSource || 'UNKNOWN')})</div></div>
                 <div class="dbox"><div class="dk">Validitas Harga (1J / 24J)</div><div class="dv">${r.priceChange1hValid ? 'OK' : 'NULL'} / ${r.priceChange24hValid ? 'OK' : 'NULL'}</div></div>
                 <div class="dbox"><div class="dk">Bid / Ask Depth (20 lapis)</div><div class="dv">${fmtCompactIdr(r.bidDepth)} / ${fmtCompactIdr(r.askDepth)}</div></div>
               </div>
