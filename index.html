@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>INDODAX RADAR | IDD-RD V4.0.5</title>
+  <title>INDODAX RADAR | IDD-RD V4.1</title>
   <style>
     :root {
       --bg: #07101c;
@@ -44,9 +44,7 @@
     .pill.running { border-color: var(--yellow); color: var(--yellow); }
     .pill.completed { border-color: var(--green); color: var(--green); }
 
-    .tabs {
-      display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;
-    }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
     .tab-btn {
       width: auto; padding: 8px 14px; border-radius: 8px;
       border: 1px solid var(--line); background: var(--panel);
@@ -66,9 +64,7 @@
     .controls {
       display: grid; grid-template-columns: 1.4fr 1.3fr 0.8fr auto; gap: 10px; align-items: end;
     }
-    @media (max-width: 760px) {
-      .controls { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 760px) { .controls { grid-template-columns: 1fr; } }
     label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
     input, select, button {
       width: 100%; padding: 8px 10px; border-radius: 7px; border: 1px solid var(--line);
@@ -90,9 +86,9 @@
     .cfg-row input { flex: 1; min-width: 240px; }
 
     .stats {
-      display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin-bottom: 12px;
+      display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; margin-bottom: 12px;
     }
-    @media (max-width: 1180px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+    @media (max-width: 1280px) { .stats { grid-template-columns: repeat(4, 1fr); } }
     @media (max-width: 600px) { .stats { grid-template-columns: repeat(2, 1fr); } }
     .stat {
       background: var(--panel); border: 1px solid var(--line);
@@ -134,7 +130,7 @@
 
     .detail-row td { background: #091525; padding: 10px 14px; }
     .detail-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
       gap: 8px; font-size: 12px;
     }
     .dbox {
@@ -150,8 +146,8 @@
 <div class="wrap">
   <div class="topbar">
     <div>
-      <div class="title">INDODAX RADAR <span>| IDD-RD V4.0.5</span></div>
-      <div class="subtitle">Two-Tier Pump Radar + Menu Khusus Akumulasi vs Baseline 07.00 WIB · Mode V2 Publik</div>
+      <div class="title">INDODAX RADAR <span>| IDD-RD V4.1</span></div>
+      <div class="subtitle">Two-Tier Pump Radar + Radar vs 07:00 WIB · Audit P1–P3 Applied (Tanpa Extension Penalty)</div>
     </div>
     <div class="pills">
       <div class="pill" id="scanPill">Scan: <b>—</b></div>
@@ -217,6 +213,7 @@
     <div class="stat"><div class="k">Stealth Acc (vs 07:00)</div><div class="v" id="stStealth07" style="color:#4ade80;">—</div></div>
     <div class="stat"><div class="k">Active Bull / Bid</div><div class="v" id="stBull" style="color:var(--green);">—</div></div>
     <div class="stat"><div class="k">Sell Warning / Risk</div><div class="v" id="stWarn" style="color:var(--red);">—</div></div>
+    <div class="stat"><div class="k">Trade TRUNCATED</div><div class="v" id="stTrunc" style="color:var(--yellow);">—</div></div>
     <div class="stat"><div class="k">Data tidak lengkap</div><div class="v" id="stIns">—</div></div>
   </div>
 
@@ -252,7 +249,7 @@
       </table>
     </div>
     <div class="subtitle" style="margin-top:8px;">
-      Klik header kolom untuk mengurutkan. Klik baris koin untuk melihat rincian komponen skor, gate Two-Tier Pump Radar, dan validitas data.
+      Klik baris koin untuk melihat <b>Alasan Sinyal</b>, status <b>TRUNCATED (RVOL minimum ≥)</b>, gate Two-Tier Pump Radar, dan validitas baseline.
     </div>
   </div>
 
@@ -275,7 +272,7 @@
             <th class="num" data-sort07="askDepth">Ask Sekarang</th>
             <th class="num" data-sort07="askVs07Pct">Ask vs 07:00</th>
             <th class="num" data-sort07="bidAskRatio">Bid/Ask</th>
-            <th>Status OB</th>
+            <th>Sumber / Jam Kunci</th>
             <th>Label vs 07:00</th>
           </tr>
         </thead>
@@ -285,7 +282,7 @@
       </table>
     </div>
     <div class="subtitle" style="margin-top:8px;">
-      <b>STEALTH ACC</b>: Bid naik ≥25% sejak jam 07.00 WIB tapi harga masih naik &lt;5%. Klik header kolom untuk mengurutkan.
+      <b>LOCKED_07</b> = terkunci pada scan utama 07:00 WIB. <b>BACKFILL</b> = hasil retry otomatis sebelum 09:30 WIB.
     </div>
   </div>
 </div>
@@ -325,6 +322,7 @@
     <option value="VS07_STEALTH">STEALTH ACC (Bid ≥+25%, Harga &lt;+5%)</option>
     <option value="VS07_BID_UP">Bid Naik ≥+10% sejak 07:00</option>
     <option value="VS07_ASK_HEAVY">Ask Naik ≥+25% sejak 07:00</option>
+    <option value="VS07_BACKFILL">Hanya Baseline BACKFILL</option>
   `;
 
   function switchTab(tab) {
@@ -385,6 +383,7 @@
       case 'VS07_STEALTH': return isStealthAcc(r);
       case 'VS07_BID_UP': return bPct !== null && bPct >= 10;
       case 'VS07_ASK_HEAVY': return aPct !== null && aPct >= 25;
+      case 'VS07_BACKFILL': return String(r.baselineSource || '').toUpperCase() === 'BACKFILL';
       case 'VS07_ALL':
       default: return true;
     }
@@ -416,6 +415,25 @@
     const cls = n > 0 ? 'pos' : (n < 0 ? 'neg' : '');
     const sign = (showPlus && n > 0) ? '+' : '';
     return `<span class="${cls}">${sign}${n.toFixed(2)}%</span>`;
+  }
+
+  function fmtHourMin(iso) {
+    if (!iso) return '—';
+    try {
+      return new Date(iso).toLocaleTimeString('id-ID', {
+        timeZone: 'Asia/Jakarta', hour12: false, hour: '2-digit', minute: '2-digit'
+      }) + ' WIB';
+    } catch { return '—'; }
+  }
+
+  function fmtTime(iso) {
+    if (!iso) return '—';
+    try {
+      return new Date(iso).toLocaleString('id-ID', {
+        timeZone: 'Asia/Jakarta', hour12: false,
+        day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+      }) + ' WIB';
+    } catch { return String(iso); }
   }
 
   function coverageBadge(cov) {
@@ -469,28 +487,16 @@
     return `<div class="status-cell">${parts.join('')}</div>`;
   }
 
-  function fmtTime(iso) {
-    if (!iso) return '—';
-    try {
-      return new Date(iso).toLocaleString('id-ID', {
-        timeZone: 'Asia/Jakarta', hour12: false,
-        day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
-      }) + ' WIB';
-    } catch { return String(iso); }
-  }
-
   function updateSortHeaders() {
     document.querySelectorAll('th[data-sort]').forEach(th => {
       const key = th.getAttribute('data-sort');
       const baseText = th.textContent.replace(/ [▲▼]$/, '');
-      if (key === sortKey) th.textContent = baseText + (sortDir === 'asc' ? ' ▲' : ' ▼');
-      else th.textContent = baseText;
+      th.textContent = key === sortKey ? baseText + (sortDir === 'asc' ? ' ▲' : ' ▼') : baseText;
     });
     document.querySelectorAll('th[data-sort07]').forEach(th => {
       const key = th.getAttribute('data-sort07');
       const baseText = th.textContent.replace(/ [▲▼]$/, '');
-      if (key === sortKey07) th.textContent = baseText + (sortDir07 === 'asc' ? ' ▲' : ' ▼');
-      else th.textContent = baseText;
+      th.textContent = key === sortKey07 ? baseText + (sortDir07 === 'asc' ? ' ▲' : ' ▼') : baseText;
     });
   }
 
@@ -558,21 +564,22 @@
         const b = r.breakdown || {};
         const pb = bPump(r);
         const vr = getVolRatio(r);
+        const rvolText = vr !== null ? (pb.rvolIsMinimum ? '≥' : '') + vr.toFixed(2) + 'x' : '—';
         html += `
           <tr class="detail-row">
             <td colspan="15">
               <div class="detail-grid">
+                <div class="dbox" style="grid-column: span 2;"><div class="dk">Alasan Sinyal</div><div class="dv">${escapeHtml(r.signalReason || '—')}</div></div>
                 <div class="dbox"><div class="dk">Raw Acc / Persist Bonus</div><div class="dv">${Number(r.rawAccScore || 0)} + ${Number(r.persistenceBonus || 0)} = ${Number(r.accScore || 0)}</div></div>
                 <div class="dbox"><div class="dk">Vol / OB / Base / Risk</div><div class="dv">${b.volumeAnomaly||0} / ${b.orderBook||0} / ${b.baselineBonus||0} / ${b.pumpRisk||0}</div></div>
-                <div class="dbox"><div class="dk">Vol Ratio 1J</div><div class="dv">${vr !== null ? vr.toFixed(2) + 'x' : '—'}</div></div>
+                <div class="dbox"><div class="dk">Vol Ratio 1J</div><div class="dv">${rvolText}</div></div>
                 <div class="dbox"><div class="dk">PUMP Score / Tier</div><div class="dv">${Number(r.pumpRadarScore || 0)} / ${escapeHtml(r.pumpRadarCode || 'NONE')}</div></div>
                 <div class="dbox"><div class="dk">Tier 1 Gate (T-Over / Count / Bid / RVOL / B-A)</div><div class="dv">${[pb.turnoverGate, pb.tradeCountGate, pb.bidDepthGate, pb.relativeVolumeGate, pb.bidAskGate].map(v => v ? 'OK' : 'FAIL').join(' / ')}</div></div>
                 <div class="dbox"><div class="dk">Tier 2 Gate (T-Over / Count / Bid / RVOL / B-A)</div><div class="dv">${[pb.earlyTurnoverGate, pb.earlyTradeCountGate, pb.earlyBidDepthGate, pb.earlyRelativeVolumeGate, pb.earlyBidAskGate].map(v => v ? 'OK' : 'FAIL').join(' / ')}</div></div>
-                <div class="dbox"><div class="dk">Struktur / Harga Gate</div><div class="dv">${pb.structureGate ? 'OK' : 'FAIL'} / ${pb.priceGate ? 'OK' : 'FAIL'} (ExtPen: ${pb.extensionPenalty||0})</div></div>
-                <div class="dbox"><div class="dk">PUMP Nominal / RVOL / Bid</div><div class="dv">${fmtCompactIdr(pb.turnover1h)} / ${Number(pb.volRatio || 0).toFixed(2)}x / ${fmtCompactIdr(pb.bidDepth)}</div></div>
+                <div class="dbox"><div class="dk">PUMP Nominal / RVOL / Bid</div><div class="dv">${fmtCompactIdr(pb.turnover1h)} / ${(pb.rvolIsMinimum ? '≥' : '') + Number(pb.volRatio || 0).toFixed(2)}x / ${fmtCompactIdr(pb.bidDepth)}</div></div>
                 <div class="dbox"><div class="dk">Bid vs 07:00 / Ask vs 07:00</div><div class="dv">${fmtPct(r.bidVs07Pct)} / ${fmtPct(r.askVs07Pct)}</div></div>
+                <div class="dbox"><div class="dk">Baseline Status / Jam</div><div class="dv">${escapeHtml(r.baselineSource || 'MISSING')} / ${fmtHourMin(r.baselineLockedAt)}</div></div>
                 <div class="dbox"><div class="dk">Trade Coverage / Count 1J</div><div class="dv">${escapeHtml(r.tradeCoverage || 'UNKNOWN')} (${r.tradeCount1h || 0} / raw ${r.rawTradeCount || 0})</div></div>
-                <div class="dbox"><div class="dk">Snapshot / Baseline</div><div class="dv">${escapeHtml(r.snapshotFreshness || 'MISSING')} / ${r.baselineValid ? 'VALID' : '—'}</div></div>
                 <div class="dbox"><div class="dk">Bid / Ask Depth (20 lapis)</div><div class="dv">${fmtCompactIdr(r.bidDepth)} / ${fmtCompactIdr(r.askDepth)}</div></div>
               </div>
             </td>
@@ -613,6 +620,9 @@
     rows.forEach(r => {
       const ratio = (r.bidAskRatio !== null && r.bidAskRatio !== undefined && Number.isFinite(Number(r.bidAskRatio)))
         ? Number(r.bidAskRatio).toFixed(2) + 'x' : '—';
+      const srcBadge = String(r.baselineSource || '').toUpperCase() === 'BACKFILL'
+        ? '<span class="badge b-warn">BACKFILL</span>'
+        : '<span class="badge b-ok">LOCKED_07</span>';
       html += `
         <tr class="data-row">
           <td><b>${escapeHtml(r.pair)}</b></td>
@@ -625,7 +635,7 @@
           <td class="num">${fmtCompactIdr(r.askDepth)}</td>
           <td class="num"><b>${fmtPct(r.askVs07Pct)}</b></td>
           <td class="num">${ratio}</td>
-          <td><span class="muted">${escapeHtml(r.obStatus || '—')}</span></td>
+          <td>${srcBadge} <span class="muted" style="font-size:11px;">${fmtHourMin(r.baselineLockedAt)}</span></td>
           <td>${vs07Badge(r)}</td>
         </tr>
       `;
@@ -662,8 +672,8 @@
       const data = await res.json();
       if (seq !== fetchSeq) return;
       if (!data.ok) throw new Error(data.error || 'Respons cloud tidak valid');
-      if (String(data.schemaVersion || '') !== '4.0.5') {
-        throw new Error('Versi backend tidak cocok. HTML V4.0.5 membutuhkan GS V4.0.5; backend terdeteksi ' + String(data.version || data.schemaVersion || 'tidak diketahui') + '. Deploy ulang GS V4.0.5.');
+      if (String(data.schemaVersion || '') !== '4.1.0') {
+        throw new Error('Versi backend tidak cocok. HTML V4.1 membutuhkan GS V4.1 (4.1.0); backend terdeteksi ' + String(data.version || data.schemaVersion || 'tidak diketahui') + '.');
       }
 
       allResults = Array.isArray(data.results) ? data.results : [];
@@ -675,6 +685,7 @@
       $('stStealth07').textContent = st.vs07StealthAcc ?? allResults.filter(isStealthAcc).length;
       $('stBull').textContent = st.activeBull ?? allResults.filter(r => ['ACTIVE_V2_BULL','ACTIVE_V2_ACC'].includes(String(r.statusCode || '').toUpperCase())).length;
       $('stWarn').textContent = st.sellWarning ?? allResults.filter(r => matchesSignalFilter(r, 'SELL_WARNING')).length;
+      $('stTrunc').textContent = st.truncatedCount ?? allResults.filter(r => String(r.tradeCoverage || '').toUpperCase() === 'TRUNCATED').length;
       $('stIns').textContent = st.insufficient ?? 0;
 
       const staleCount = st.staleSnapshots ?? allResults.filter(r => r.snapshotFreshness !== 'FRESH').length;
@@ -688,7 +699,7 @@
       $('lastUpdate').textContent = 'Update terakhir: ' + fmtTime(data.generatedAt);
       $('lastUpdate07').textContent = 'Baseline: ' + fmtTime(data.baselineAt);
       $('connStatus').className = 'status-line ok';
-      $('connStatus').textContent = `Terhubung (${data.version || 'V4.0.5'}). Baseline: ${fmtTime(data.baselineAt)}. Scan berikutnya: ${fmtTime(data.nextScanAt)}.`;
+      $('connStatus').textContent = `Terhubung (${data.version || 'V4.1'}). Baseline: ${fmtTime(data.baselineAt)}. Scan berikutnya: ${fmtTime(data.nextScanAt)}.`;
 
       render();
     } catch (err) {
