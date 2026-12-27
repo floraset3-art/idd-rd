@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>INDODAX RADAR | IDD-RD V4.0.4</title>
+  <title>INDODAX RADAR | IDD-RD V4.0.5</title>
   <style>
     :root {
       --bg: #07101c;
@@ -44,6 +44,21 @@
     .pill.running { border-color: var(--yellow); color: var(--yellow); }
     .pill.completed { border-color: var(--green); color: var(--green); }
 
+    .tabs {
+      display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .tab-btn {
+      width: auto; padding: 8px 14px; border-radius: 8px;
+      border: 1px solid var(--line); background: var(--panel);
+      color: var(--muted); font-weight: 700; cursor: pointer;
+    }
+    .tab-btn:hover { background: var(--panel-2); color: var(--text); }
+    .tab-btn.active {
+      background: rgba(56,189,248,.16);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
     .card {
       background: var(--panel); border: 1px solid var(--line);
       border-radius: 10px; padding: 12px 14px; margin-bottom: 12px;
@@ -75,9 +90,9 @@
     .cfg-row input { flex: 1; min-width: 240px; }
 
     .stats {
-      display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 12px;
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin-bottom: 12px;
     }
-    @media (max-width: 1024px) { .stats { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 1180px) { .stats { grid-template-columns: repeat(4, 1fr); } }
     @media (max-width: 600px) { .stats { grid-template-columns: repeat(2, 1fr); } }
     .stat {
       background: var(--panel); border: 1px solid var(--line);
@@ -135,8 +150,8 @@
 <div class="wrap">
   <div class="topbar">
     <div>
-      <div class="title">INDODAX RADAR <span>| IDD-RD V4.0.4</span></div>
-      <div class="subtitle">Two-Tier Pump Radar (Likuid &amp; Early Watch) · Mode V2 Publik (Tanpa Sisi BUY/SELL)</div>
+      <div class="title">INDODAX RADAR <span>| IDD-RD V4.0.5</span></div>
+      <div class="subtitle">Two-Tier Pump Radar + Menu Khusus Akumulasi vs Baseline 07.00 WIB · Mode V2 Publik</div>
     </div>
     <div class="pills">
       <div class="pill" id="scanPill">Scan: <b>—</b></div>
@@ -146,6 +161,11 @@
     </div>
   </div>
 
+  <div class="tabs">
+    <button type="button" class="tab-btn active" id="tabMain">Radar Utama (1J / Pump)</button>
+    <button type="button" class="tab-btn" id="tabVs07">Radar vs 07:00 WIB (Akumulasi Harian)</button>
+  </div>
+
   <div class="card">
     <div class="controls">
       <div>
@@ -153,7 +173,7 @@
         <input id="searchInput" type="text" placeholder="Contoh: btc, pepe, shib, waves" />
       </div>
       <div>
-        <label for="statusFilter">Filter sinyal</label>
+        <label for="statusFilter" id="filterLabel">Filter sinyal</label>
         <select id="statusFilter">
           <option value="ALL">Semua hasil</option>
           <option value="PUMP_ALL">PUMP RADAR · Semua Tier (T1 + T2)</option>
@@ -194,12 +214,13 @@
     <div class="stat"><div class="k">Total koin resmi</div><div class="v" id="stTotal">—</div></div>
     <div class="stat"><div class="k">Tier 1 · PUMP RADAR</div><div class="v" id="stPump1" style="color:var(--accent);">—</div></div>
     <div class="stat"><div class="k">Tier 2 · EARLY WATCH</div><div class="v" id="stPump2" style="color:var(--purple);">—</div></div>
+    <div class="stat"><div class="k">Stealth Acc (vs 07:00)</div><div class="v" id="stStealth07" style="color:#4ade80;">—</div></div>
     <div class="stat"><div class="k">Active Bull / Bid</div><div class="v" id="stBull" style="color:var(--green);">—</div></div>
     <div class="stat"><div class="k">Sell Warning / Risk</div><div class="v" id="stWarn" style="color:var(--red);">—</div></div>
     <div class="stat"><div class="k">Data tidak lengkap</div><div class="v" id="stIns">—</div></div>
   </div>
 
-  <div class="card">
+  <div class="card" id="panelMain">
     <div class="table-head">
       <div style="font-weight:700;">Hasil Radar Resmi <span class="muted" id="rowCount" style="font-weight:400;"></span></div>
       <div class="muted" id="lastUpdate">Update terakhir: —</div>
@@ -234,6 +255,39 @@
       Klik header kolom untuk mengurutkan. Klik baris koin untuk melihat rincian komponen skor, gate Two-Tier Pump Radar, dan validitas data.
     </div>
   </div>
+
+  <div class="card" id="panelVs07" style="display:none;">
+    <div class="table-head">
+      <div style="font-weight:700;">Radar Akumulasi vs Baseline 07.00 WIB <span class="muted" id="rowCount07" style="font-weight:400;"></span></div>
+      <div class="muted" id="lastUpdate07">Baseline: —</div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-sort07="pair">Koin</th>
+            <th class="num" data-sort07="price">Harga IDR</th>
+            <th class="num" data-sort07="priceVs07Pct">Harga vs 07:00</th>
+            <th class="num" data-sort07="baselineBidIdr">Bid 07:00</th>
+            <th class="num" data-sort07="bidDepth">Bid Sekarang</th>
+            <th class="num" data-sort07="bidVs07Pct">Bid vs 07:00</th>
+            <th class="num" data-sort07="baselineAskIdr">Ask 07:00</th>
+            <th class="num" data-sort07="askDepth">Ask Sekarang</th>
+            <th class="num" data-sort07="askVs07Pct">Ask vs 07:00</th>
+            <th class="num" data-sort07="bidAskRatio">Bid/Ask</th>
+            <th>Status OB</th>
+            <th>Label vs 07:00</th>
+          </tr>
+        </thead>
+        <tbody id="tbody07">
+          <tr><td colspan="12" class="empty">Belum ada data baseline 07.00 WIB.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="subtitle" style="margin-top:8px;">
+      <b>STEALTH ACC</b>: Bid naik ≥25% sejak jam 07.00 WIB tapi harga masih naik &lt;5%. Klik header kolom untuk mengurutkan.
+    </div>
+  </div>
 </div>
 
 <script>
@@ -245,11 +299,44 @@
   let refreshTimer = null;
   let activeFetchController = null;
   let fetchSeq = 0;
+  let activeTab = 'main';
 
   let sortKey = 'accScore';
   let sortDir = 'desc';
+  let sortKey07 = 'bidVs07Pct';
+  let sortDir07 = 'desc';
 
   const $ = id => document.getElementById(id);
+
+  const MAIN_FILTERS = `
+    <option value="ALL">Semua hasil</option>
+    <option value="PUMP_ALL">PUMP RADAR · Semua Tier (T1 + T2)</option>
+    <option value="PUMP_RADAR">Tier 1 · PUMP RADAR (Likuid ≥150jt)</option>
+    <option value="EARLY_PUMP_WATCH">Tier 2 · EARLY PUMP WATCH (Dini ≥30jt)</option>
+    <option value="ACTIVE_BULL">ACTIVE BULL / BID (OB + Harga)</option>
+    <option value="QUIET_WATCH">QUIET OB WATCH (Bid Dominan)</option>
+    <option value="SELL_WARNING">SELL WARNING (Ask Heavy / Bear / Risiko)</option>
+    <option value="LOW_ACTIVITY">LOW ACTIVITY (Aktivitas Rendah)</option>
+    <option value="INSUFFICIENT">Data Tidak Lengkap</option>
+  `;
+
+  const VS07_FILTERS = `
+    <option value="VS07_ALL">Semua koin dengan Baseline 07:00</option>
+    <option value="VS07_STEALTH">STEALTH ACC (Bid ≥+25%, Harga &lt;+5%)</option>
+    <option value="VS07_BID_UP">Bid Naik ≥+10% sejak 07:00</option>
+    <option value="VS07_ASK_HEAVY">Ask Naik ≥+25% sejak 07:00</option>
+  `;
+
+  function switchTab(tab) {
+    activeTab = tab;
+    $('tabMain').classList.toggle('active', tab === 'main');
+    $('tabVs07').classList.toggle('active', tab === 'vs07');
+    $('panelMain').style.display = tab === 'main' ? '' : 'none';
+    $('panelVs07').style.display = tab === 'vs07' ? '' : 'none';
+    $('filterLabel').textContent = tab === 'main' ? 'Filter sinyal' : 'Filter vs 07:00';
+    $('statusFilter').innerHTML = tab === 'main' ? MAIN_FILTERS : VS07_FILTERS;
+    render();
+  }
 
   function getApiUrl() {
     return (localStorage.getItem(STORAGE_KEY) || DEFAULT_API_URL).trim();
@@ -268,29 +355,38 @@
     return v1 / (v24 / 24);
   }
 
+  function isStealthAcc(r) {
+    return r.baselineValid && r.bidVs07Pct !== null && Number(r.bidVs07Pct) >= 25 &&
+      (r.priceVs07Pct === null || Number(r.priceVs07Pct) < 5);
+  }
+
   function matchesSignalFilter(r, filter) {
     const code = String(r.statusCode || '').toUpperCase();
     const pCode = String(r.pumpRadarCode || '').toUpperCase();
     switch (filter) {
-      case 'PUMP_ALL':
-        return pCode === 'PUMP_RADAR' || pCode === 'EARLY_PUMP_WATCH';
-      case 'PUMP_RADAR':
-        return pCode === 'PUMP_RADAR';
-      case 'EARLY_PUMP_WATCH':
-        return pCode === 'EARLY_PUMP_WATCH';
-      case 'ACTIVE_BULL':
-        return code === 'ACTIVE_V2_BULL' || code === 'ACTIVE_V2_ACC';
-      case 'QUIET_WATCH':
-        return code === 'QUIET_WATCH';
-      case 'SELL_WARNING':
-        return code === 'ASK_HEAVY' || code === 'ACTIVE_V2_BEAR' || Number(r.pumpRiskScore || 0) >= 45 || Number(r.distScore || 0) >= 30;
-      case 'LOW_ACTIVITY':
-        return code === 'LOW_ACTIVITY';
-      case 'INSUFFICIENT':
-        return code === 'INSUFFICIENT' || code === 'NO_TRADE' || code === 'EMPTY';
+      case 'PUMP_ALL': return pCode === 'PUMP_RADAR' || pCode === 'EARLY_PUMP_WATCH';
+      case 'PUMP_RADAR': return pCode === 'PUMP_RADAR';
+      case 'EARLY_PUMP_WATCH': return pCode === 'EARLY_PUMP_WATCH';
+      case 'ACTIVE_BULL': return code === 'ACTIVE_V2_BULL' || code === 'ACTIVE_V2_ACC';
+      case 'QUIET_WATCH': return code === 'QUIET_WATCH';
+      case 'SELL_WARNING': return code === 'ASK_HEAVY' || code === 'ACTIVE_V2_BEAR' || Number(r.pumpRiskScore || 0) >= 45 || Number(r.distScore || 0) >= 30;
+      case 'LOW_ACTIVITY': return code === 'LOW_ACTIVITY';
+      case 'INSUFFICIENT': return code === 'INSUFFICIENT' || code === 'NO_TRADE' || code === 'EMPTY';
       case 'ALL':
-      default:
-        return true;
+      default: return true;
+    }
+  }
+
+  function matchesVs07Filter(r, filter) {
+    if (!r.baselineValid) return false;
+    const bPct = r.bidVs07Pct === null ? null : Number(r.bidVs07Pct);
+    const aPct = r.askVs07Pct === null ? null : Number(r.askVs07Pct);
+    switch (filter) {
+      case 'VS07_STEALTH': return isStealthAcc(r);
+      case 'VS07_BID_UP': return bPct !== null && bPct >= 10;
+      case 'VS07_ASK_HEAVY': return aPct !== null && aPct >= 25;
+      case 'VS07_ALL':
+      default: return true;
     }
   }
 
@@ -337,6 +433,15 @@
     return `<span class="badge b-gray">${escapeHtml(s)}</span>`;
   }
 
+  function vs07Badge(r) {
+    if (isStealthAcc(r)) return '<span class="badge b-ok">STEALTH ACC</span>';
+    const bPct = r.bidVs07Pct === null ? null : Number(r.bidVs07Pct);
+    const aPct = r.askVs07Pct === null ? null : Number(r.askVs07Pct);
+    if (bPct !== null && bPct >= 10) return '<span class="badge b-cyan">BID UP</span>';
+    if (aPct !== null && aPct >= 25) return '<span class="badge b-err">ASK HEAVY</span>';
+    return '<span class="badge b-gray">NETRAL</span>';
+  }
+
   function statusBadge(r) {
     const code = String(r.statusCode || '').toUpperCase();
     const pCode = String(r.pumpRadarCode || '').toUpperCase();
@@ -381,16 +486,20 @@
       if (key === sortKey) th.textContent = baseText + (sortDir === 'asc' ? ' ▲' : ' ▼');
       else th.textContent = baseText;
     });
+    document.querySelectorAll('th[data-sort07]').forEach(th => {
+      const key = th.getAttribute('data-sort07');
+      const baseText = th.textContent.replace(/ [▲▼]$/, '');
+      if (key === sortKey07) th.textContent = baseText + (sortDir07 === 'asc' ? ' ▲' : ' ▼');
+      else th.textContent = baseText;
+    });
   }
 
-  function sortRows(rows) {
-    const dir = sortDir === 'asc' ? 1 : -1;
+  function sortRowsBy(rows, key, dirName) {
+    const dir = dirName === 'asc' ? 1 : -1;
     return rows.slice().sort((a, b) => {
-      let va = a[sortKey];
-      let vb = b[sortKey];
-      if (sortKey === 'pair') {
-        return String(va || '').localeCompare(String(vb || '')) * dir;
-      }
+      let va = a[key];
+      let vb = b[key];
+      if (key === 'pair') return String(va || '').localeCompare(String(vb || '')) * dir;
       va = (va === null || va === undefined || va === '') ? -Infinity : Number(va);
       vb = (vb === null || vb === undefined || vb === '') ? -Infinity : Number(vb);
       if (va === vb) return (Number(b.pumpRadarScore || 0) - Number(a.pumpRadarScore || 0));
@@ -398,8 +507,7 @@
     });
   }
 
-  function render() {
-    updateSortHeaders();
+  function renderMain() {
     const q = $('searchInput').value.trim().toLowerCase();
     const f = $('statusFilter').value;
 
@@ -409,14 +517,11 @@
       return true;
     });
 
-    const rows = sortRows(filtered);
+    const rows = sortRowsBy(filtered, sortKey, sortDir);
     $('rowCount').textContent = `(${rows.length} tampil)`;
     const tb = $('tbody');
     if (!rows.length) {
-      const emptyMessage = (f === 'PUMP_RADAR' || f === 'EARLY_PUMP_WATCH' || f === 'PUMP_ALL')
-        ? 'Belum ada koin yang memenuhi syarat Pump Radar pada scan terakhir.'
-        : 'Tidak ada koin yang cocok dengan filter.';
-      tb.innerHTML = `<tr><td colspan="15" class="empty">${emptyMessage}</td></tr>`;
+      tb.innerHTML = `<tr><td colspan="15" class="empty">Tidak ada koin yang cocok dengan filter.</td></tr>`;
       return;
     }
 
@@ -465,9 +570,9 @@
                 <div class="dbox"><div class="dk">Tier 2 Gate (T-Over / Count / Bid / RVOL / B-A)</div><div class="dv">${[pb.earlyTurnoverGate, pb.earlyTradeCountGate, pb.earlyBidDepthGate, pb.earlyRelativeVolumeGate, pb.earlyBidAskGate].map(v => v ? 'OK' : 'FAIL').join(' / ')}</div></div>
                 <div class="dbox"><div class="dk">Struktur / Harga Gate</div><div class="dv">${pb.structureGate ? 'OK' : 'FAIL'} / ${pb.priceGate ? 'OK' : 'FAIL'} (ExtPen: ${pb.extensionPenalty||0})</div></div>
                 <div class="dbox"><div class="dk">PUMP Nominal / RVOL / Bid</div><div class="dv">${fmtCompactIdr(pb.turnover1h)} / ${Number(pb.volRatio || 0).toFixed(2)}x / ${fmtCompactIdr(pb.bidDepth)}</div></div>
+                <div class="dbox"><div class="dk">Bid vs 07:00 / Ask vs 07:00</div><div class="dv">${fmtPct(r.bidVs07Pct)} / ${fmtPct(r.askVs07Pct)}</div></div>
                 <div class="dbox"><div class="dk">Trade Coverage / Count 1J</div><div class="dv">${escapeHtml(r.tradeCoverage || 'UNKNOWN')} (${r.tradeCount1h || 0} / raw ${r.rawTradeCount || 0})</div></div>
                 <div class="dbox"><div class="dk">Snapshot / Baseline</div><div class="dv">${escapeHtml(r.snapshotFreshness || 'MISSING')} / ${r.baselineValid ? 'VALID' : '—'}</div></div>
-                <div class="dbox"><div class="dk">Volume 24J (Source)</div><div class="dv">${fmtCompactIdr(r.volumeIdr)} (${escapeHtml(r.volumeSource || 'UNKNOWN')})</div></div>
                 <div class="dbox"><div class="dk">Bid / Ask Depth (20 lapis)</div><div class="dv">${fmtCompactIdr(r.bidDepth)} / ${fmtCompactIdr(r.askDepth)}</div></div>
               </div>
             </td>
@@ -481,9 +586,57 @@
       tr.addEventListener('click', () => {
         const pair = tr.getAttribute('data-pair');
         expandedPair = (expandedPair === pair) ? null : pair;
-        render();
+        renderMain();
       });
     });
+  }
+
+  function renderVs07() {
+    const q = $('searchInput').value.trim().toLowerCase();
+    const f = $('statusFilter').value;
+
+    const filtered = allResults.filter(r => {
+      if (q && !String(r.pair || '').toLowerCase().includes(q)) return false;
+      if (!matchesVs07Filter(r, f)) return false;
+      return true;
+    });
+
+    const rows = sortRowsBy(filtered, sortKey07, sortDir07);
+    $('rowCount07').textContent = `(${rows.length} koin)`;
+    const tb = $('tbody07');
+    if (!rows.length) {
+      tb.innerHTML = `<tr><td colspan="12" class="empty">Belum ada koin dengan baseline 07.00 WIB yang cocok dengan filter.</td></tr>`;
+      return;
+    }
+
+    let html = '';
+    rows.forEach(r => {
+      const ratio = (r.bidAskRatio !== null && r.bidAskRatio !== undefined && Number.isFinite(Number(r.bidAskRatio)))
+        ? Number(r.bidAskRatio).toFixed(2) + 'x' : '—';
+      html += `
+        <tr class="data-row">
+          <td><b>${escapeHtml(r.pair)}</b></td>
+          <td class="num">${fmtIdr(r.price)}</td>
+          <td class="num">${fmtPct(r.priceVs07Pct)}</td>
+          <td class="num muted">${fmtCompactIdr(r.baselineBidIdr)}</td>
+          <td class="num">${fmtCompactIdr(r.bidDepth)}</td>
+          <td class="num"><b>${fmtPct(r.bidVs07Pct)}</b></td>
+          <td class="num muted">${fmtCompactIdr(r.baselineAskIdr)}</td>
+          <td class="num">${fmtCompactIdr(r.askDepth)}</td>
+          <td class="num"><b>${fmtPct(r.askVs07Pct)}</b></td>
+          <td class="num">${ratio}</td>
+          <td><span class="muted">${escapeHtml(r.obStatus || '—')}</span></td>
+          <td>${vs07Badge(r)}</td>
+        </tr>
+      `;
+    });
+    tb.innerHTML = html;
+  }
+
+  function render() {
+    updateSortHeaders();
+    if (activeTab === 'main') renderMain();
+    else renderVs07();
   }
 
   async function loadDashboard() {
@@ -509,8 +662,8 @@
       const data = await res.json();
       if (seq !== fetchSeq) return;
       if (!data.ok) throw new Error(data.error || 'Respons cloud tidak valid');
-      if (String(data.schemaVersion || '') !== '4.0.4') {
-        throw new Error('Versi backend tidak cocok. HTML V4.0.4 membutuhkan GS V4.0.4; backend terdeteksi ' + String(data.version || data.schemaVersion || 'tidak diketahui') + '. Deploy ulang GS V4.0.4.');
+      if (String(data.schemaVersion || '') !== '4.0.5') {
+        throw new Error('Versi backend tidak cocok. HTML V4.0.5 membutuhkan GS V4.0.5; backend terdeteksi ' + String(data.version || data.schemaVersion || 'tidak diketahui') + '. Deploy ulang GS V4.0.5.');
       }
 
       allResults = Array.isArray(data.results) ? data.results : [];
@@ -519,6 +672,7 @@
       $('stTotal').textContent = st.totalCoins ?? allResults.length;
       $('stPump1').textContent = st.pumpRadar ?? allResults.filter(r => String(r.pumpRadarCode || '').toUpperCase() === 'PUMP_RADAR').length;
       $('stPump2').textContent = st.earlyPumpWatch ?? allResults.filter(r => String(r.pumpRadarCode || '').toUpperCase() === 'EARLY_PUMP_WATCH').length;
+      $('stStealth07').textContent = st.vs07StealthAcc ?? allResults.filter(isStealthAcc).length;
       $('stBull').textContent = st.activeBull ?? allResults.filter(r => ['ACTIVE_V2_BULL','ACTIVE_V2_ACC'].includes(String(r.statusCode || '').toUpperCase())).length;
       $('stWarn').textContent = st.sellWarning ?? allResults.filter(r => matchesSignalFilter(r, 'SELL_WARNING')).length;
       $('stIns').textContent = st.insufficient ?? 0;
@@ -532,8 +686,9 @@
       pill.innerHTML = `Scan: <b>${scanStatus}</b>`;
 
       $('lastUpdate').textContent = 'Update terakhir: ' + fmtTime(data.generatedAt);
+      $('lastUpdate07').textContent = 'Baseline: ' + fmtTime(data.baselineAt);
       $('connStatus').className = 'status-line ok';
-      $('connStatus').textContent = `Terhubung (${data.version || 'V4.0.4'}). Baseline: ${fmtTime(data.baselineAt)}. Scan berikutnya: ${fmtTime(data.nextScanAt)}.`;
+      $('connStatus').textContent = `Terhubung (${data.version || 'V4.0.5'}). Baseline: ${fmtTime(data.baselineAt)}. Scan berikutnya: ${fmtTime(data.nextScanAt)}.`;
 
       render();
     } catch (err) {
@@ -551,14 +706,24 @@
     th.addEventListener('click', () => {
       const key = th.getAttribute('data-sort');
       if (sortKey === key) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
-      else {
-        sortKey = key;
-        sortDir = key === 'pair' ? 'asc' : 'desc';
-      }
-      render();
+      else { sortKey = key; sortDir = key === 'pair' ? 'asc' : 'desc'; }
+      renderMain();
+      updateSortHeaders();
     });
   });
 
+  document.querySelectorAll('th[data-sort07]').forEach(th => {
+    th.addEventListener('click', () => {
+      const key = th.getAttribute('data-sort07');
+      if (sortKey07 === key) sortDir07 = sortDir07 === 'asc' ? 'desc' : 'asc';
+      else { sortKey07 = key; sortDir07 = key === 'pair' ? 'asc' : 'desc'; }
+      renderVs07();
+      updateSortHeaders();
+    });
+  });
+
+  $('tabMain').addEventListener('click', () => switchTab('main'));
+  $('tabVs07').addEventListener('click', () => switchTab('vs07'));
   $('searchInput').addEventListener('input', render);
   $('statusFilter').addEventListener('change', render);
   $('reloadBtn').addEventListener('click', loadDashboard);
